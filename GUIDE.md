@@ -296,8 +296,10 @@ lines stay on screen, and how bright the lines that aren't being sung are.
 ## 8. Make it yours
 
 **Settings → Appearance**, **Theme maker**, **Player** and **Layout** cover the common options and apply them straight away;
-click **Save settings** to keep them. Everything else is in the config file, whose path is shown at
-the top of Settings:
+click **Save settings** to keep them. The search box at the top of Settings finds any option on
+any tab: type a word such as "colour", "cover" or "sidebar", pick a match, and Haze opens its tab
+with that row lit up. Everything else is in the config file, whose path is shown at the top of
+Settings:
 
 | System | Config file |
 | --- | --- |
@@ -369,6 +371,14 @@ queue to the other side or hide them, and move the player bar to the top or bott
 change the sidebar and queue widths, the space between panels and the space around the page, and
 the song list columns can be switched on or off and moved up or down. **Icons-only sidebar** shrinks
 the sidebar to its icons and playlist covers; hover over one to see its name.
+
+Further down you can:
+
+- turn the song numbers off and stripe every other song;
+- change the size of the playlist pictures in the sidebar, and hide the "Playlist · owner" line;
+- choose which sidebar links show (DJ, Search, Liked Songs, Now Playing, Lyrics) and their order;
+- choose which buttons sit on the right of the player bar (Now Playing, Lyrics, DJ, Queue,
+  Volume) and their order, hide shuffle and repeat or the seek bar there, and size its cover.
 
 Under **Layouts**, the built-in layouts (Classic, Minimal, Queue on the left, Player bar on top,
 Wide queue) and the ones you save switch everything in one click. **Save layout** keeps the current

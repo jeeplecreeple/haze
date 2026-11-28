@@ -254,6 +254,9 @@ pub enum Message {
     RestartForUpdate,
     DismissUpdate,
     SettingsTab(SettingsTab),
+    SettingsQuery(String),
+    /// Open a tab with one row lit up; the number says roughly how far down the tab it is (0-1).
+    SettingsJump(SettingsTab, String, f32),
     SetupNext,
     SetupBack,
     SetupFinish,
@@ -456,6 +459,12 @@ pub struct App {
     pub login: Login,
     pub setup: Option<Setup>,
     pub settings_tab: SettingsTab,
+    /// What's typed in the search box at the top of Settings.
+    pub settings_query: String,
+    /// The row picked from the search, lit up on its tab.
+    pub settings_highlight: Option<String>,
+    /// While Settings builds a tab only to read its row names, they're gathered here.
+    pub settings_labels: std::cell::RefCell<Option<Vec<String>>>,
     /// Songs Spotify refused one after another; playback stops after a few.
     unavailable_in_a_row: u8,
     pub update: Option<Update>,
@@ -660,6 +669,9 @@ impl App {
             setup: (!config.setup_done).then(|| Setup::new(SetupStep::Hello)),
             update: None,
             settings_tab: SettingsTab::Dj,
+            settings_query: String::new(),
+            settings_highlight: None,
+            settings_labels: Default::default(),
             unavailable_in_a_row: 0,
             client_id_input: config.spotify.client_id.clone(),
             api: None,
@@ -2132,7 +2144,22 @@ impl App {
                 }
             }
             Message::DismissUpdate => self.update = None,
-            Message::SettingsTab(tab) => self.settings_tab = tab,
+            Message::SettingsTab(tab) => {
+                self.settings_tab = tab;
+                self.settings_highlight = None;
+                self.settings_query.clear();
+            }
+            Message::SettingsQuery(q) => self.settings_query = q,
+            Message::SettingsJump(tab, label, place) => {
+                self.settings_tab = tab;
+                self.settings_query.clear();
+                self.settings_highlight = Some(label);
+                // Roughly where the row sits on its tab; close enough to land it on screen.
+                return iced::widget::operation::snap_to(
+                    "settings",
+                    iced::widget::scrollable::RelativeOffset { x: 0.0, y: (place - 0.05).clamp(0.0, 1.0) },
+                );
+            }
             Message::Key(event) => {
                 if let Some(i) = self.recording_key {
                     if let keyboard::Event::KeyPressed { key: keyboard::Key::Named(keyboard::key::Named::Escape), .. } = &event {
@@ -2390,6 +2417,9 @@ impl App {
                     "settings-keys" => SettingsTab::Keys,
                     _ => SettingsTab::Dj,
                 };
+                if let Ok(q) = std::env::var("HAZE_DEMO_SEARCH") {
+                    self.settings_query = q;
+                }
                 Page::Settings
             }
             _ => Page::Dj,

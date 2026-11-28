@@ -421,7 +421,29 @@ pub struct Layout {
     pub gap: f32,
     /// Space inside the main panel, in pixels.
     pub padding: f32,
+    /// Sidebar links, in order; leave one out to hide it: dj, search, liked, player, lyrics.
+    pub nav_items: Vec<String>,
+    /// Buttons on the right of the player bar, in order: player, lyrics, dj, queue, volume.
+    pub bar_items: Vec<String>,
+    pub bar_shuffle_repeat: bool,
+    /// The seek bar and times under the player bar's buttons.
+    pub bar_seek: bool,
+    /// Pixels.
+    pub bar_cover_size: f32,
+    /// Every other song in a list gets a faint stripe.
+    pub row_stripes: bool,
+    /// The number at the start of each song.
+    pub track_numbers: bool,
+    /// Size of the playlist pictures in the sidebar, in pixels.
+    pub playlist_thumb_size: f32,
+    /// "Playlist · owner" under each playlist's name in the sidebar.
+    pub playlist_subtitles: bool,
 }
+
+pub const NAV_ITEMS: [(&str, &str); 5] =
+    [("dj", "DJ"), ("search", "Search"), ("liked", "Liked Songs"), ("player", "Now Playing"), ("lyrics", "Lyrics")];
+pub const BAR_ITEMS: [(&str, &str); 5] =
+    [("player", "Now Playing"), ("lyrics", "Lyrics"), ("dj", "DJ"), ("queue", "Queue"), ("volume", "Volume")];
 
 impl Default for Layout {
     fn default() -> Self {
@@ -437,6 +459,15 @@ impl Default for Layout {
             track_columns: vec!["title".into(), "artist".into(), "album".into(), "duration".into()],
             gap: 8.0,
             padding: 24.0,
+            nav_items: NAV_ITEMS.iter().map(|(k, _)| k.to_string()).collect(),
+            bar_items: BAR_ITEMS.iter().map(|(k, _)| k.to_string()).collect(),
+            bar_shuffle_repeat: true,
+            bar_seek: true,
+            bar_cover_size: 56.0,
+            row_stripes: false,
+            track_numbers: true,
+            playlist_thumb_size: 38.0,
+            playlist_subtitles: true,
         }
     }
 }

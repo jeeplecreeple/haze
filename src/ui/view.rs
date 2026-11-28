@@ -409,8 +409,9 @@ impl App {
         let page = Page::Playlist(p.clone());
         let selected = self.page == page;
         let subtitle = if p.owner.is_empty() { "Playlist".to_string() } else { format!("Playlist · {}", p.owner) };
+        let thumb = self.config.layout.playlist_thumb_size.clamp(20.0, 72.0);
         if self.config.layout.sidebar_icons_only {
-            let entry = button(container(self.playlist_thumb(&p.id, &p.name, p.image_url.as_deref(), 38.0)).center_x(Fill))
+            let entry = button(container(self.playlist_thumb(&p.id, &p.name, p.image_url.as_deref(), thumb)).center_x(Fill))
                 .width(Fill)
                 .padding([5, 4])
                 .style(style::nav(self.colors, self.r(), selected))
@@ -419,11 +420,15 @@ impl App {
         }
         button(
             row![
-                self.playlist_thumb(&p.id, &p.name, p.image_url.as_deref(), 38.0),
-                column![
-                    text(&p.name).size(self.fs(0.95)).wrapping(text::Wrapping::None),
-                    self.muted(subtitle).size(self.fs(0.8)).wrapping(text::Wrapping::None),
-                ]
+                self.playlist_thumb(&p.id, &p.name, p.image_url.as_deref(), thumb),
+                if self.config.layout.playlist_subtitles {
+                    column![
+                        text(&p.name).size(self.fs(0.95)).wrapping(text::Wrapping::None),
+                        self.muted(subtitle).size(self.fs(0.8)).wrapping(text::Wrapping::None),
+                    ]
+                } else {
+                    column![text(&p.name).size(self.fs(0.95)).wrapping(text::Wrapping::None)]
+                }
                 .spacing(1)
                 .clip(true)
             ]
@@ -444,14 +449,18 @@ impl App {
             brand = brand.push(self.heading("Haze", 1.35).color(self.colors.text));
         }
 
-        let nav = column![
-            self.nav(icon::SPARKLES, "DJ", Page::Dj),
-            self.nav(icon::SEARCH, "Search", Page::Search),
-            self.nav(icon::HEART, "Liked Songs", Page::Liked),
-            self.nav(icon::DISC_3, "Now Playing", Page::Player),
-            self.nav(icon::MIC_VOCAL, "Lyrics", Page::Lyrics),
-        ]
-        .spacing(2);
+        let mut nav = Column::new().spacing(2);
+        for item in &self.config.layout.nav_items {
+            let entry = match item.as_str() {
+                "dj" => self.nav(icon::SPARKLES, "DJ", Page::Dj),
+                "search" => self.nav(icon::SEARCH, "Search", Page::Search),
+                "liked" => self.nav(icon::HEART, "Liked Songs", Page::Liked),
+                "player" => self.nav(icon::DISC_3, "Now Playing", Page::Player),
+                "lyrics" => self.nav(icon::MIC_VOCAL, "Lyrics", Page::Lyrics),
+                _ => continue,
+            };
+            nav = nav.push(entry);
+        }
 
         let mut playlists = Column::new().spacing(2);
         for p in &self.playlists {
@@ -602,7 +611,9 @@ impl App {
         let pad = if self.config.appearance.compact { 2 } else { 5 };
         let playing_uri = self.queue.current().map(|e| e.track.uri.as_str());
 
-        let mut header = row![container(self.label("#")).width(28)].spacing(14).padding([0, 12]);
+        let (numbers, stripes) = (self.config.layout.track_numbers, self.config.layout.row_stripes);
+        let index_w = if numbers { 28.0 } else { 18.0 };
+        let mut header = row![container(self.label(if numbers { "#" } else { "" })).width(index_w)].spacing(14).padding([0, 12]);
         for c in &columns {
             header = header.push(container(self.label(c.to_uppercase())).width(Self::column_width(c)));
         }
@@ -623,10 +634,12 @@ impl App {
             let playing = playing_uri == Some(track.uri.as_str());
             let index: El = if playing {
                 icon(if self.playing { icon::AUDIO_LINES } else { icon::MUSIC }, self.fs(1.0)).color(self.colors.accent).into()
-            } else {
+            } else if numbers {
                 self.muted((i + 1).to_string()).into()
+            } else {
+                Space::new().into()
             };
-            let mut cells = row![container(index).width(28)].spacing(14).align_y(Alignment::Center);
+            let mut cells = row![container(index).width(index_w)].spacing(14).align_y(Alignment::Center);
             for c in &columns {
                 cells = cells.push(self.cell(c, track, playing, stacked));
             }
@@ -642,7 +655,11 @@ impl App {
                 .padding([pad, 12])
                 .style(style::row(self.colors, self.r(), playing))
                 .on_press(Message::PlayFrom(i));
-            list = list.push(line);
+            list = list.push(if stripes && i % 2 == 1 && !playing {
+                container(line).style(style::tile(style::alpha(self.colors.text, 0.04), self.r())).into()
+            } else {
+                El::from(line)
+            });
         }
         list = list.push(Space::new().height((self.tracks.len() - last) as f32 * row_h));
         if self.loading_more {
@@ -1100,7 +1117,7 @@ impl App {
         let position = self.seek_preview.unwrap_or(self.live_position() as f32).min(duration.max(1.0));
 
         let info = row![
-            button(self.cover(current, 56.0)).padding(0).style(style::bare()).on_press(Message::TogglePlayer),
+            button(self.cover(current, self.config.layout.bar_cover_size.clamp(24.0, 120.0))).padding(0).style(style::bare()).on_press(Message::TogglePlayer),
             column![
                 text(current.map(|t| t.name.clone()).unwrap_or_else(|| "Not playing".into()))
                     .size(self.fs(1.0))
@@ -1123,15 +1140,18 @@ impl App {
         .style(style::play_button(self.colors))
         .on_press_maybe(self.has_audio().then_some(Message::TogglePlay));
         let size = self.fs(1.15);
-        let buttons = row![
-            self.icon_button(icon::SHUFFLE, size, Some(Message::ToggleShuffle), self.queue.shuffle),
-            self.icon_button(icon::SKIP_BACK, size, Some(Message::Previous), false),
-            play,
-            self.icon_button(icon::SKIP_FORWARD, size, Some(Message::Next), false),
-            self.icon_button(repeat, size, Some(Message::CycleRepeat), self.queue.repeat != Repeat::Off),
-        ]
-        .spacing(10)
-        .align_y(Alignment::Center);
+        let l = &self.config.layout;
+        let mut buttons = Row::new().spacing(10).align_y(Alignment::Center);
+        if l.bar_shuffle_repeat {
+            buttons = buttons.push(self.icon_button(icon::SHUFFLE, size, Some(Message::ToggleShuffle), self.queue.shuffle));
+        }
+        buttons = buttons
+            .push(self.icon_button(icon::SKIP_BACK, size, Some(Message::Previous), false))
+            .push(play)
+            .push(self.icon_button(icon::SKIP_FORWARD, size, Some(Message::Next), false));
+        if l.bar_shuffle_repeat {
+            buttons = buttons.push(self.icon_button(repeat, size, Some(Message::CycleRepeat), self.queue.repeat != Repeat::Off));
+        }
 
         let seek = row![
             self.muted(mmss(position as u32)).size(self.fs(0.78)),
@@ -1143,30 +1163,34 @@ impl App {
         .spacing(10)
         .align_y(Alignment::Center);
 
-        let center = column![buttons, seek].spacing(4).align_x(Alignment::Center).width(Length::FillPortion(4)).max_width(640);
+        let mut center = column![buttons].spacing(4).align_x(Alignment::Center).width(Length::FillPortion(4)).max_width(640);
+        if l.bar_seek {
+            center = center.push(seek);
+        }
 
         let volume_icon = match self.volume {
             0 => icon::VOLUME_X,
             1..=49 => icon::VOLUME_1,
             _ => icon::VOLUME_2,
         };
-        let right = row![
-            self.icon_button(icon::DISC_3, size, Some(Message::TogglePlayer), self.page == Page::Player),
-            self.icon_button(icon::MIC_VOCAL, size, Some(Message::ToggleLyrics), self.page == Page::Lyrics),
-            self.icon_button(
-                icon::SPARKLES,
-                size,
-                Some(if self.dj_on { Message::DjStop } else { Message::DjStart }),
-                self.dj_on
-            ),
-            self.icon_button(icon::LIST_MUSIC, size, Some(Message::ToggleSidePanel), self.show_side_panel),
-            icon(volume_icon, size).color(self.colors.muted_text),
-            self.slider_widget(0.0..=100.0, self.volume as f32, Message::Volume)
-                .on_release(Message::VolumeCommit)
-                .width(96),
-        ]
-        .spacing(4)
-        .align_y(Alignment::Center);
+        let mut right = Row::new().spacing(4).align_y(Alignment::Center);
+        for item in &l.bar_items {
+            right = match item.as_str() {
+                "player" => right.push(self.icon_button(icon::DISC_3, size, Some(Message::TogglePlayer), self.page == Page::Player)),
+                "lyrics" => right.push(self.icon_button(icon::MIC_VOCAL, size, Some(Message::ToggleLyrics), self.page == Page::Lyrics)),
+                "dj" => right.push(self.icon_button(
+                    icon::SPARKLES,
+                    size,
+                    Some(if self.dj_on { Message::DjStop } else { Message::DjStart }),
+                    self.dj_on,
+                )),
+                "queue" => right.push(self.icon_button(icon::LIST_MUSIC, size, Some(Message::ToggleSidePanel), self.show_side_panel)),
+                "volume" => right.push(icon(volume_icon, size).color(self.colors.muted_text)).push(
+                    self.slider_widget(0.0..=100.0, self.volume as f32, Message::Volume).on_release(Message::VolumeCommit).width(96),
+                ),
+                _ => right,
+            };
+        }
 
         container(
             row![info, center, container(right).width(Length::FillPortion(3)).align_x(Alignment::End)]
@@ -1181,10 +1205,78 @@ impl App {
     }
 
     fn setting<'a>(&self, label: &'a str, control: impl Into<El<'a>>) -> El<'a> {
-        row![text(label).size(self.fs(0.95)).width(170), container(control).width(Fill)]
+        if let Some(found) = self.settings_labels.borrow_mut().as_mut() {
+            found.push(label.to_string());
+        }
+        let line = row![text(label).size(self.fs(0.95)).width(170), container(control).width(Fill)]
             .spacing(12)
-            .align_y(Alignment::Center)
-            .into()
+            .align_y(Alignment::Center);
+        if self.settings_highlight.as_deref() == Some(label) {
+            // The row you jumped to from the search.
+            return container(line)
+                .padding([6, 8])
+                .style(style::tile(style::alpha(self.colors.accent, 0.16), self.r()))
+                .into();
+        }
+        line.into()
+    }
+
+    /// The labels of every row on a tab, found by building it once without showing it.
+    fn settings_labels_of(&self, tab: SettingsTab) -> Vec<String> {
+        *self.settings_labels.borrow_mut() = Some(Vec::new());
+        let _ = self.settings_tab_view(tab);
+        self.settings_labels.borrow_mut().take().unwrap_or_default()
+    }
+
+    fn settings_search(&self) -> El<'_> {
+        row![
+            icon(icon::SEARCH, self.fs(1.0)).color(self.colors.muted_text),
+            self.input("Search every setting (try \"colour\", \"cover\" or \"sidebar\")", &self.settings_query)
+                .on_input(Message::SettingsQuery)
+                .width(Fill),
+        ]
+        .spacing(10)
+        .align_y(Alignment::Center)
+        .into()
+    }
+
+    /// Every setting whose name matches the search, on any tab. Picking one opens its tab with the row lit up.
+    fn settings_results(&self) -> El<'_> {
+        let words: Vec<String> = self.settings_query.to_lowercase().split_whitespace().map(str::to_string).collect();
+        let mut rows: Vec<El> = Vec::new();
+        for tab in SettingsTab::ALL {
+            let labels = self.settings_labels_of(tab);
+            let count = labels.len().max(1);
+            for (i, label) in labels.iter().enumerate() {
+                // Every typed word has to start a word of the setting's name or its tab's.
+                let haystack = format!("{} {}", label.to_lowercase(), tab.label().to_lowercase());
+                let names: Vec<&str> = haystack.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+                if !words.iter().all(|w| names.iter().any(|n| n.starts_with(w.as_str()))) {
+                    continue;
+                }
+                let place = i as f32 / count as f32;
+                rows.push(
+                    button(
+                        row![
+                            text(label.clone()).size(self.fs(0.95)).width(Fill),
+                            icon(tab.icon(), self.fs(0.85)).color(self.colors.muted_text),
+                            self.muted(tab.label()).size(self.fs(0.85)),
+                        ]
+                        .spacing(8)
+                        .align_y(Alignment::Center),
+                    )
+                    .width(Fill)
+                    .padding([8, 12])
+                    .style(style::row(self.colors, self.r(), false))
+                    .on_press(Message::SettingsJump(tab, label.clone(), place))
+                    .into(),
+                );
+            }
+        }
+        if rows.is_empty() {
+            rows.push(self.muted("No setting matches that. Try a shorter word.").into());
+        }
+        self.section(icon::SEARCH, "Matching settings", rows)
     }
 
     fn number<'a>(&self, label: &'a str, value: f32, range: std::ops::RangeInclusive<f32>, edit: fn(f32) -> Edit) -> El<'a> {
@@ -1305,13 +1397,15 @@ impl App {
             .into()
     }
 
-    fn settings_page(&self) -> El<'_> {
+    /// One tab of Settings. Each tab only builds its own rows, so the search can list them per tab.
+    fn settings_tab_view(&self, tab: SettingsTab) -> El<'_> {
         let a = &self.config.appearance;
         let l = &self.config.layout;
         let dj = &self.config.dj;
         let ly = &self.config.lyrics;
         let key_env = dj.provider.default_key_env();
 
+        if tab == SettingsTab::Dj {
         let dj_rows = vec![
             self.setting("Provider", self.picker(LlmProvider::ALL, Some(dj.provider), |p| Message::Edit(Edit::Provider(p)))),
             self.muted(PROVIDER_TIP).size(self.fs(0.85)).into(),
@@ -1355,6 +1449,9 @@ impl App {
             }
         }
         voice_rows.push(self.number("Music volume while talking %", dj.tts.duck_to as f32, 0.0..=100.0, Edit::DuckTo));
+            return column![self.section(icon::SPARKLES, "DJ", dj_rows), self.section(icon::AUDIO_LINES, "DJ voice", voice_rows)].spacing(16).into();
+        }
+        if tab == SettingsTab::Look {
         let mut icon_buttons = row![self.small_button(Some(icon::IMAGE), "Use your own image…", Message::PickIcon)].spacing(8);
         if desktop_icon::CAN_CREATE {
             icon_buttons = icon_buttons.push(self.small_button(Some(icon::MONITOR), "Put Haze on the desktop", Message::AddDesktopShortcut));
@@ -1402,6 +1499,9 @@ impl App {
             self.toggle("Compact rows", a.compact, Edit::Compact),
             self.toggle("Album art", a.show_album_art, Edit::AlbumArt),
         ];
+            return self.section(icon::PALETTE, "Appearance", look_rows);
+        }
+        if tab == SettingsTab::Lyrics {
         let lyrics_rows = vec![
             self.setting(
                 "Lyrics provider",
@@ -1431,6 +1531,9 @@ impl App {
         ];
         let _ = l;
 
+            return self.section(icon::MIC_VOCAL, "Lyrics", lyrics_rows);
+        }
+        if tab == SettingsTab::Updates {
         let update_rows = vec![
             self.setting(
                 "Check at startup",
@@ -1447,6 +1550,19 @@ impl App {
             ),
         ];
 
+            return self.section(icon::ROTATE_CCW, "Updates", update_rows);
+        }
+        match tab {
+            SettingsTab::Layout => column![self.layout_editor(), self.layouts_section()].spacing(16).into(),
+            SettingsTab::Player => self.player_settings(),
+            SettingsTab::Themes => self.theme_maker(),
+            SettingsTab::Plugins => self.plugins_page(),
+            SettingsTab::Keys => self.shortcuts_page(),
+            SettingsTab::Dj | SettingsTab::Look | SettingsTab::Lyrics | SettingsTab::Updates => unreachable!("built above"),
+        }
+    }
+
+    fn settings_page(&self) -> El<'_> {
         let form = column![
             self.heading("Settings", 2.0),
             self.muted(format!(
@@ -1460,23 +1576,9 @@ impl App {
             ]
             .spacing(10)
             .align_y(Alignment::Center),
+            self.settings_search(),
             self.settings_tabs(),
-            match self.settings_tab {
-                SettingsTab::Dj => column![
-                    self.section(icon::SPARKLES, "DJ", dj_rows),
-                    self.section(icon::AUDIO_LINES, "DJ voice", voice_rows)
-                ]
-                .spacing(16)
-                .into(),
-                SettingsTab::Look => self.section(icon::PALETTE, "Appearance", look_rows),
-                SettingsTab::Lyrics => self.section(icon::MIC_VOCAL, "Lyrics", lyrics_rows),
-                SettingsTab::Layout => column![self.layout_editor(), self.layouts_section()].spacing(16).into(),
-                SettingsTab::Player => self.player_settings(),
-                SettingsTab::Themes => self.theme_maker(),
-                SettingsTab::Plugins => self.plugins_page(),
-                SettingsTab::Keys => self.shortcuts_page(),
-                SettingsTab::Updates => self.section(icon::ROTATE_CCW, "Updates", update_rows),
-            },
+            if self.settings_query.trim().is_empty() { self.settings_tab_view(self.settings_tab) } else { self.settings_results() },
         ]
         .spacing(16)
         .max_width(820);

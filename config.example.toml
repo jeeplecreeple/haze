@@ -57,6 +57,15 @@ side_panel_width = 300.0
 track_columns = ["title", "artist", "album", "duration"]   # any order, any subset
 gap = 8.0                 # space between panels
 padding = 24.0            # space around the page
+nav_items = ["dj", "search", "liked", "player", "lyrics"]   # sidebar links; any order, leave one out to hide it
+bar_items = ["player", "lyrics", "dj", "queue", "volume"]   # right of the player bar; any order, any subset
+bar_shuffle_repeat = true
+bar_seek = true           # seek bar under the player bar's buttons
+bar_cover_size = 56.0
+row_stripes = false       # faint stripe on every other song
+track_numbers = true
+playlist_thumb_size = 38.0  # playlist pictures in the sidebar
+playlist_subtitles = true # "Playlist · owner" under each name
 
 # The Now Playing page (Settings > Player has all of this, plus ready-made looks).
 [player]
