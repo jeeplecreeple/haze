@@ -104,4 +104,9 @@ class AndroidPlatform(private val activity: ComponentActivity, private val image
     override fun toast(message: String) {
         Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
     }
+
+    override fun share(text: String) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        runCatching { activity.startActivity(Intent.createChooser(send, null)) }
+    }
 }

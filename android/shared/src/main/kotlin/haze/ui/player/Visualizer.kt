@@ -74,6 +74,12 @@ class PlayerFrame(val bands: Int) {
     }
 }
 
+/** A made-up but natural-looking level for band [i] of [n]: strong lows, uneven highs. */
+fun restingLevel(i: Int, n: Int): Float {
+    val wobble = sin(i * 1.9f)
+    return 0.16f + 0.6f * (1f - i.toFloat() / n).pow(1.3f) * (0.5f + 0.5f * wobble * wobble)
+}
+
 /** How many frequency bands to ask for: a mirrored ring shows each one twice. */
 fun bandsFor(look: PlayerLook): Int {
     val bars = look.visualizerBars.coerceIn(8, 256)
@@ -96,9 +102,14 @@ fun rememberPlayerFrame(look: PlayerLook, playing: Boolean, still: Boolean = fal
         var last = 0L
         if (still) {
             app.player.spectrum(raw)
-            for (i in 0 until bands) frame.levels[i] = (raw[i] * lookNow.visualizerSensitivity / 100f).coerceIn(0f, 1f)
-            frame.spin = 0.35f
-            frame.playTurn = 0.2f
+            // Silence draws nothing, so a resting shape stands in for it in the previews.
+            val quiet = raw.all { it < 0.01f }
+            for (i in 0 until bands) {
+                val v = if (quiet) restingLevel(i, bands) else raw[i] * lookNow.visualizerSensitivity / 100f
+                frame.levels[i] = v.coerceIn(0f, 1f)
+            }
+            frame.spin = if (lookNow.spin) 0.35f else 0f
+            frame.playTurn = if (lookNow.playSpin) 0.2f else 0f
             frame.frame = 1
             return@LaunchedEffect
         }

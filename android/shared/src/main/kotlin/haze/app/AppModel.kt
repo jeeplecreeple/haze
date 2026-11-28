@@ -3,6 +3,7 @@ package haze.app
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import haze.data.DemoBrain
 import haze.data.DemoSource
 import haze.data.MusicSource
 import haze.dj.DjController
@@ -135,7 +136,21 @@ class AppModel(
         private set
 
     val player = PlayerController(engine, scope)
-    val dj = DjController(scope, settings, { source }, player, Llm(http), speech) { duck -> engine.setVolume(if (duck) 0.35f else 1f) }
+    val dj = DjController(scope, settings, { source }, player, if (demo) DemoBrain() else Llm(http), speech) { duck -> engine.setVolume(if (duck) 0.35f else 1f) }
+
+    /** Whether the DJ can start: it has what its AI service needs (the demo DJ needs nothing). */
+    val djReady: Boolean get() = (demo && !demoDjUnset) || settings.value.dj.ready
+
+    /** The music engine couldn't start on this phone, so signing in can't help. */
+    val playerMissing: Boolean get() = !demo && core == null
+
+    /** For the previews: shows the screen for [session] (welcome, signing in) without signing in. */
+    fun showSessionForPreview(session: Session) {
+        _session.value = session
+    }
+
+    /** For pictures of the DJ before it's set up, in demo mode. */
+    var demoDjUnset = false
     private val lrclib = Lrclib(http, "haze-android/$appVersion (https://github.com/jeeplecreeple/haze)")
     private val lyricsCache = LinkedHashMap<String, Lyrics?>()
     private var lyricsJob: Job? = null
@@ -204,7 +219,7 @@ class AppModel(
         if (demo) return
         scope.launch {
             _session.value = Session.SigningIn("Waiting for Spotify…")
-            val token = runCatching { login.signIn(SPOTIFY_CLIENT_ID, open) }.getOrElse { e ->
+            val token = runCatching { login.signIn(clientId, open) }.getOrElse { e ->
                 _session.value = Session.Failed(e.message ?: "Sign-in failed")
                 return@launch
             }
@@ -226,6 +241,9 @@ class AppModel(
             connect(token.accessToken)
         }
     }
+
+    /** Spotify's sign-in app: your own from Settings > Account, or Haze's. */
+    private val clientId: String get() = _settings.value.spotifyClientId.trim().ifEmpty { SPOTIFY_CLIENT_ID }
 
     fun cancelSignIn() {
         login.cancel()
@@ -291,7 +309,7 @@ class AppModel(
         }
         var o = oauth ?: throw IllegalStateException("Not signed in")
         if (refresh || o.expiresSoon) {
-            o = login.refresh(o)
+            o = login.refresh(o, clientId)
             saveOAuth(o)
         }
         o.accessToken

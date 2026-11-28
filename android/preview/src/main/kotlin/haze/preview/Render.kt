@@ -14,15 +14,21 @@ import androidx.compose.ui.unit.dp
 import haze.app.AppModel
 import haze.app.Load
 import haze.app.MemoryStorage
+import haze.app.Session
 import haze.data.Demo
 import haze.model.Source
 import haze.player.DemoEngine
+import haze.settings.LibraryView
 import haze.settings.PlayerLook
 import haze.settings.Settings
 import haze.ui.DemoArt
 import haze.ui.HazeApp
 import haze.ui.PlayerPage
 import haze.ui.Platform
+import haze.ui.Route
+import haze.ui.SettingsSection
+import haze.ui.Tab
+import haze.ui.TrackMenu
 import haze.ui.UiState
 import haze.ui.components.Insets
 import kotlinx.coroutines.CoroutineScope
@@ -65,6 +71,7 @@ class DesktopPlatform(private val fonts: File) : Platform {
     override val systemAccent: Color? = null
     override val appVersion = "0.6.0"
     override fun toast(message: String) {}
+    override fun share(text: String) {}
 }
 
 /** One picture: how the app is set up, and what's open. */
@@ -93,6 +100,45 @@ val scenarios = listOf(
         app.player.addToQueue(Demo.tracks[33])
         ui.openPlayer(PlayerPage.Queue)
     },
+    Scenario("search") { _, ui -> ui.select(Tab.Search) },
+    Scenario("search-results") { _, ui ->
+        ui.select(Tab.Search)
+        ui.searchQuery = "Neon"
+    },
+    Scenario("library") { _, ui -> ui.select(Tab.Library) },
+    Scenario("library-grid", settings = { it.copy(library = it.library.copy(view = LibraryView.Grid)) }) { _, ui -> ui.select(Tab.Library) },
+    Scenario("album") { _, ui -> ui.open(Route.AlbumPage(Demo.albums[0].id, Demo.albums[0])) },
+    Scenario("artist") { _, ui -> ui.open(Route.ArtistPage(Demo.artists[0].id, Demo.artists[0])) },
+    Scenario("playlist") { _, ui -> ui.open(Route.PlaylistPage(Demo.playlists[0])) },
+    Scenario("liked") { _, ui -> ui.open(Route.LikedPage) },
+    Scenario("dj") { _, ui -> ui.select(Tab.Dj) },
+    Scenario("dj-setup", playing = false) { app, ui ->
+        app.demoDjUnset = true
+        ui.select(Tab.Dj)
+    },
+    Scenario("dj-on") { app, ui ->
+        app.dj.start("")
+        ui.select(Tab.Dj)
+    },
+    Scenario("dj-light", settings = { it.copy(theme = "light") }) { app, ui ->
+        app.dj.start("")
+        ui.select(Tab.Dj)
+    },
+    Scenario("settings") { _, ui -> ui.open(Route.SettingsPage()) },
+    Scenario("settings-appearance") { _, ui -> ui.open(Route.SettingsPage(SettingsSection.Appearance)) },
+    Scenario("settings-player") { _, ui -> ui.open(Route.SettingsPage(SettingsSection.Player)) },
+    Scenario("settings-lyrics") { _, ui -> ui.open(Route.SettingsPage(SettingsSection.Lyrics)) },
+    Scenario("settings-dj") { _, ui -> ui.open(Route.SettingsPage(SettingsSection.Dj)) },
+    Scenario("settings-about") { _, ui -> ui.open(Route.SettingsPage(SettingsSection.About)) },
+    Scenario("settings-light", settings = { it.copy(theme = "light") }) { _, ui -> ui.open(Route.SettingsPage()) },
+    Scenario("splash", playing = false, signedIn = false),
+    Scenario("welcome", playing = false, signedIn = false) { app, _ -> app.showSessionForPreview(Session.SignedOut) },
+    Scenario("welcome-signing-in", playing = false, signedIn = false) { app, _ -> app.showSessionForPreview(Session.SigningIn("Waiting for Spotify…")) },
+    Scenario("welcome-failed", playing = false, signedIn = false) { app, _ -> app.showSessionForPreview(Session.Failed("Spotify Premium is needed to play music.")) },
+    Scenario("setup-theme", playing = false, settings = { it.copy(setupDone = false) }),
+    Scenario("setup-look", playing = false, settings = { it.copy(setupDone = false) }) { _, ui -> ui.setupStep = 1 },
+    Scenario("setup-dj", playing = false, settings = { it.copy(setupDone = false) }) { _, ui -> ui.setupStep = 2 },
+    Scenario("menu") { _, ui -> ui.menu = TrackMenu(Demo.tracks[3], Source.FromAlbum(Demo.albums[0])) },
 )
 
 fun main(args: Array<String>) {
@@ -129,6 +175,7 @@ private fun render(s: Scenario, platform: Platform, file: File) {
         engine.frozenAt = 74_300L
     }
     runOn(thread) { s.setup(app, ui) }
+    if (app.dj.state.value.on) waitFor { app.dj.state.value.picks.isNotEmpty() }
     Thread.sleep(150)
 
     val density = 2f

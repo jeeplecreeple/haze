@@ -1,11 +1,18 @@
 package haze.data
 
+import haze.dj.DjBrain
+import haze.dj.RawPick
+import haze.dj.RawSet
 import haze.model.Album
+import haze.model.HazeJson
 import haze.model.Artist
 import haze.model.Playlist
 import haze.model.Source
 import haze.model.Track
 import haze.model.User
+import haze.settings.DjConfig
+import haze.settings.DjMode
+import kotlinx.coroutines.delay
 
 /**
  * A made-up library (every artist and song here is invented), so the screens can be shown and
@@ -166,5 +173,35 @@ class DemoSource : MusicSource {
 
     override suspend fun setLiked(track: Track, liked: Boolean) {
         if (liked) likedNow.add(0, track) else likedNow.removeAll { it.id == track.id }
+    }
+}
+
+/** The demo DJ: picks songs from the made-up library and says made-up lines, with no AI service. */
+class DemoBrain : DjBrain {
+    private val openers = listOf(
+        "Evening! I've pulled a set from your late-night favourites. We start somewhere neon and rainy.",
+        "Welcome back. Headphones on? Good. I've got a run of songs I think you'll love.",
+    )
+    private val flavour = listOf(
+        "Made for empty roads after midnight.",
+        "That synth line still gets me every time.",
+        "Turn this one up a little.",
+        "A slower one, so you can catch your breath.",
+        "The chorus was built for singing in the car.",
+        "Something you haven't heard in a while.",
+    )
+
+    override suspend fun complete(config: DjConfig, system: String, user: String): String {
+        delay(600)
+        val talk = config.mode != DjMode.Queue
+        val every = config.talkEvery.coerceAtLeast(1)
+        val picks = Demo.tracks.shuffled().take(config.batchSize.coerceIn(1, 20))
+        val set = RawSet(
+            opener = if (talk && "opener" in user) openers.random() else null,
+            tracks = picks.mapIndexed { i, t ->
+                RawPick(t.name, t.artists.first(), if (talk && i % every == 0) "Here's ${t.name} from ${t.artists.first()}. ${flavour.random()}" else null)
+            },
+        )
+        return HazeJson.encodeToString(RawSet.serializer(), set)
     }
 }

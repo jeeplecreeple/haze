@@ -107,7 +107,7 @@ fun HazeApp(app: AppModel, platform: Platform, insets: Insets = Insets(), ui: Ui
             Box(Modifier.fillMaxSize().background(palette.background)) {
                 when (val s = session) {
                     Session.Starting -> Splash()
-                    is Session.Ready -> if (settings.setupDone) MainScreen(ui) else SetupFlow()
+                    is Session.Ready -> if (settings.setupDone) MainScreen(ui) else SetupFlow(ui)
                     else -> WelcomeScreen(s)
                 }
             }

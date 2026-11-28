@@ -92,7 +92,7 @@ private fun clean(s: String?): String? = s?.trim()?.takeIf { it.isNotEmpty() && 
 
 data class DjSet(val opener: String?, val tracks: List<Pair<Track, String?>>, val missed: List<String>)
 
-suspend fun planSet(llm: Llm, source: MusicSource, config: DjConfig, ctx: DjContext): DjSet {
+suspend fun planSet(llm: DjBrain, source: MusicSource, config: DjConfig, ctx: DjContext): DjSet {
     val raw = parseSet(llm.complete(config, systemPrompt(config), userPrompt(config, ctx)))
     val seen = (ctx.history + ctx.upNext + listOfNotNull(ctx.nowPlaying)).map { it.id }.toMutableSet()
     val talk = config.mode != DjMode.Queue
@@ -139,7 +139,7 @@ class DjController(
     private val settings: StateFlow<Settings>,
     private val source: () -> MusicSource,
     private val player: PlayerController,
-    private val llm: Llm,
+    private val llm: DjBrain,
     private val speech: Speech?,
     private val duck: (Boolean) -> Unit,
 ) {

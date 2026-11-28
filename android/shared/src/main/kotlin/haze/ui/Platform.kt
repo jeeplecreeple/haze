@@ -38,6 +38,9 @@ interface Platform {
 
     /** A short message at the bottom of the screen. */
     fun toast(message: String)
+
+    /** Hands [text] (a link) to another app: the share sheet on Android. */
+    fun share(text: String)
 }
 
 val LocalPlatform = staticCompositionLocalOf<Platform> { error("no Platform provided") }

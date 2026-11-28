@@ -18,7 +18,9 @@ class HazeApplication : Application() {
         model?.let { return it }
         val scope = MainScope()
         val created = if (demo) {
-            AppModel(scope, MemoryStorage(), DemoEngine(), core = null, appVersion = BuildConfig.VERSION_NAME)
+            AppModel(scope, MemoryStorage(), DemoEngine(), core = null, appVersion = BuildConfig.VERSION_NAME).also { app ->
+                app.updateSettings { it.copy(setupDone = true) }
+            }
         } else {
             var problem: String? = null
             val engine = runCatching { NativeEngine(this) }.onFailure { problem = it.message ?: it.javaClass.simpleName }.getOrNull()

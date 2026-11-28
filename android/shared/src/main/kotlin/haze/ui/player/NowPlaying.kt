@@ -159,7 +159,7 @@ fun NowPlayingSheet(ui: UiState) {
 
 /** The page's colours: the theme's, but always light on dark over a blurred cover. */
 @Composable
-private fun playerPalette(look: PlayerLook): Palette {
+internal fun playerPalette(look: PlayerLook): Palette {
     val c = Haze.colors
     if (look.background != PlayerBackground.Blur || c.dark) return c
     return c.copy(
@@ -411,10 +411,14 @@ private fun ExtrasRow(ui: UiState, track: Track, look: PlayerLook) {
             val isLiked = track.id in liked
             HeartButton(isLiked, 24.dp) { app.toggleLike(track) }
         }
-        ExtraButton(Lucide.Share2, "Share") { app.player.say("Link copied") }
+        val platform = LocalPlatform.current
+        ExtraButton(Lucide.Share2, "Share") { platform.share(shareLink(track)) }
         ExtraButton(Lucide.ListMusic, "Up next") { ui.playerPage = PlayerPage.Queue }
     }
 }
+
+/** The song's page on Spotify, for sharing. */
+fun shareLink(track: Track) = "https://open.spotify.com/track/${track.id}"
 
 @Composable
 private fun ExtraButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean = false, onClick: () -> Unit) {

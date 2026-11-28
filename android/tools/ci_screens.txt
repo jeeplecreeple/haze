@@ -1,11 +1,1 @@
-home
-player
-lyrics
-queue
-search
-library
-dj
-album
-artist
-settings
-settings-player
+home player lyrics queue search library dj dj-on album artist menu settings settings-player settings-dj setup welcome

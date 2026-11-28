@@ -102,6 +102,7 @@ fun CoverStage(
     durationMs: Long,
     tick: () -> Long,
     modifier: Modifier = Modifier,
+    interactive: Boolean = true,
 ) {
     val app = LocalApp.current
     val side = stageFor(look, cover)
@@ -138,7 +139,7 @@ fun CoverStage(
                 Modifier
                     .fillMaxSize()
                     .then(
-                        if (look.progress == ProgressStyle.Ring) Modifier.pointerInput(duration) {
+                        if (interactive && look.progress == ProgressStyle.Ring) Modifier.pointerInput(duration) {
                             fun share(p: Offset): Float {
                                 val c = Offset(size.width / 2f, size.height / 2f)
                                 val a = atan2(p.y - c.y, p.x - c.x)
@@ -216,7 +217,7 @@ fun CoverStage(
                     alpha = 1f - min(abs(swipe.value) / (size.width * 1.2f), 0.6f)
                 }
                 .clip(shape)
-                .pointerInput(Unit) {
+                .then(if (!interactive) Modifier else Modifier.pointerInput(Unit) {
                     detectHorizontalDragGestures(
                         onDragEnd = {
                             val threshold = 72.dp.toPx()
@@ -234,7 +235,7 @@ fun CoverStage(
                         change.consume()
                         scope.launch { swipe.snapTo(swipe.value + dx * 0.6f) }
                     }
-                },
+                }),
         ) {
             AnimatedContent(
                 track?.imageUrl,

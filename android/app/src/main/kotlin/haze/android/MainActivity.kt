@@ -22,6 +22,7 @@ import coil3.ImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.google.common.util.concurrent.ListenableFuture
 import haze.app.AppModel
+import haze.app.Session
 import haze.data.Demo
 import haze.model.Source
 import haze.settings.PlayerBackground
@@ -30,6 +31,7 @@ import haze.ui.PlayerPage
 import haze.ui.Route
 import haze.ui.SettingsSection
 import haze.ui.Tab
+import haze.ui.TrackMenu
 import haze.ui.UiState
 import haze.ui.components.Insets
 import haze.ui.theme.Themes
@@ -116,6 +118,14 @@ class MainActivity : ComponentActivity() {
             "settings" -> ui.open(Route.SettingsPage())
             "settings-player" -> ui.open(Route.SettingsPage(SettingsSection.Player))
             "settings-appearance" -> ui.open(Route.SettingsPage(SettingsSection.Appearance))
+            "settings-dj" -> ui.open(Route.SettingsPage(SettingsSection.Dj))
+            "dj-on" -> {
+                app.dj.start("")
+                ui.select(Tab.Dj)
+            }
+            "menu" -> ui.menu = TrackMenu(Demo.tracks[3], Source.FromAlbum(Demo.albums[0]))
+            "setup" -> app.updateSettings { it.copy(setupDone = false) }
+            "welcome" -> app.showSessionForPreview(Session.SignedOut)
         }
     }
 }

@@ -217,7 +217,7 @@ fun DjHeroCard(ui: UiState, modifier: Modifier = Modifier) {
     val (h, _, _) = c.accent.toHsl()
     val from = hsl(h - 35, 0.72f, 0.42f)
     val to = hsl(h + 40, 0.8f, 0.6f)
-    val ready = settings.dj.ready
+    val ready = app.djReady
     Box(
         modifier
             .fillMaxWidth()

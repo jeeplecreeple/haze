@@ -26,12 +26,17 @@ import java.util.concurrent.TimeUnit
 
 class LlmError(message: String) : Exception(message)
 
+/** What the DJ thinks with: sends the instructions and returns the model's reply. */
+interface DjBrain {
+    suspend fun complete(config: DjConfig, system: String, user: String): String
+}
+
 /** Talks to the DJ's language model: OpenAI-style APIs (Groq, Ollama, Mistral...), Claude and Gemini. As on the desktop. */
-class Llm(http: OkHttpClient) {
+class Llm(http: OkHttpClient) : DjBrain {
     private val http = http.newBuilder().readTimeout(120, TimeUnit.SECONDS).callTimeout(150, TimeUnit.SECONDS).build()
     private val substitutes = ConcurrentHashMap<String, String>()
 
-    suspend fun complete(config: DjConfig, system: String, user: String): String = withContext(Dispatchers.IO) {
+    override suspend fun complete(config: DjConfig, system: String, user: String): String = withContext(Dispatchers.IO) {
         if (config.provider.needsKey && config.apiKey.isBlank()) {
             throw LlmError("The DJ needs an API key. Add one in Settings > DJ (Groq's is free).")
         }

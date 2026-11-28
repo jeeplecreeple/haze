@@ -221,6 +221,21 @@ enum class LlmProvider(val label: String, val defaultModel: String, val defaultB
     Cerebras("Cerebras", "gpt-oss-120b", "https://api.cerebras.ai/v1"),
 }
 
+/** Where to get a key for [this] (for Ollama, the app itself). The same pages as the guide. */
+val LlmProvider.keyUrl: String
+    get() = when (this) {
+        LlmProvider.Groq -> "https://console.groq.com/keys"
+        LlmProvider.Ollama -> "https://ollama.com"
+        LlmProvider.OpenAI -> "https://platform.openai.com/api-keys"
+        LlmProvider.Anthropic -> "https://console.anthropic.com/settings/keys"
+        LlmProvider.Gemini -> "https://aistudio.google.com/apikey"
+        LlmProvider.Mistral -> "https://console.mistral.ai/api-keys"
+        LlmProvider.OpenRouter -> "https://openrouter.ai/keys"
+        LlmProvider.DeepSeek -> "https://platform.deepseek.com/api_keys"
+        LlmProvider.Xai -> "https://console.x.ai"
+        LlmProvider.Cerebras -> "https://cloud.cerebras.ai"
+    }
+
 /** The AI DJ, as on the desktop. */
 @Serializable
 data class DjConfig(

@@ -81,6 +81,7 @@ fun SearchField(
     placeholder: String,
     modifier: Modifier = Modifier,
     icon: androidx.compose.ui.graphics.vector.ImageVector = Lucide.Search,
+    action: ImeAction = ImeAction.Search,
     onSubmit: () -> Unit = {},
 ) {
     val c = Haze.colors
@@ -98,8 +99,8 @@ fun SearchField(
                 singleLine = true,
                 textStyle = Haze.type.body.copy(fontSize = 16.sp, color = c.text),
                 cursorBrush = SolidColor(c.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSubmit() }, onDone = { onSubmit() }),
+                keyboardOptions = KeyboardOptions(imeAction = action),
+                keyboardActions = KeyboardActions(onSearch = { onSubmit() }, onDone = { onSubmit() }, onSend = { onSubmit() }, onGo = { onSubmit() }),
             )
         }
         if (value.isNotEmpty()) IconBtn(Lucide.X, { onChange("") }, size = 18.dp, box = 38.dp, tint = c.muted, description = "Clear")
@@ -121,7 +122,7 @@ fun SearchScreen(ui: UiState) {
     val insets = LocalInsets.current
     val recent by app.recentSearches.collectAsState()
     val player by app.player.state.collectAsState()
-    var query by rememberSaveable { mutableStateOf("") }
+    val query = ui.searchQuery
     var filter by rememberSaveable { mutableStateOf(Filter.All) }
     val results by produceState<Load<SearchResults>?>(null, query) {
         if (query.isBlank()) {
@@ -144,7 +145,7 @@ fun SearchScreen(ui: UiState) {
             }
             stickyHeader(key = "field") {
                 Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-                    SearchField(query, { query = it }, "Songs, artists, albums, playlists", Modifier.fillMaxWidth(), onSubmit = ::remember)
+                    SearchField(query, { ui.searchQuery = it }, "Songs, artists, albums, playlists", Modifier.fillMaxWidth(), onSubmit = ::remember)
                 }
             }
             val r = results
@@ -152,7 +153,7 @@ fun SearchScreen(ui: UiState) {
                 if (recent.isNotEmpty()) {
                     item(key = "recentHeader") { SectionHeader("Recent searches", action = "Clear", onAction = { app.forgetSearches() }) }
                     items(recent, key = { "r:$it" }) { q ->
-                        Row(Modifier.fillMaxWidth().rowPress { query = q }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().rowPress { ui.searchQuery = q }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             HazeIcon(Lucide.RotateCcwClock, size = 20.dp, tint = c.muted)
                             Spacer(Modifier.width(16.dp))
                             HText(q, Haze.type.body.copy(fontSize = 16.sp), Modifier.weight(1f), maxLines = 1)
@@ -163,7 +164,7 @@ fun SearchScreen(ui: UiState) {
                 item(key = "browseHeader") { SectionHeader("Browse") }
                 items(genres.chunked(2), key = { "g:" + it.first() }) { pair ->
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        pair.forEach { g -> GenreTile(g, Modifier.weight(1f)) { query = g } }
+                        pair.forEach { g -> GenreTile(g, Modifier.weight(1f)) { ui.searchQuery = g } }
                     }
                 }
             } else {

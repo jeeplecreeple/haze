@@ -92,6 +92,12 @@ class UiState(startTab: Tab = Tab.Home) {
     var playerPage by mutableStateOf(PlayerPage.Main)
     var menu by mutableStateOf<TrackMenu?>(null)
 
+    /** Which step of the first-run setup is showing. */
+    var setupStep by mutableIntStateOf(0)
+
+    /** What's typed on the Search page; kept while you look at other tabs. */
+    var searchQuery by mutableStateOf("")
+
     /** Bumped when you tap the tab you're already on, so its page scrolls back to the top. */
     var scrollToTop by mutableIntStateOf(0)
         private set
