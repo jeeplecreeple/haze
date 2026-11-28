@@ -93,11 +93,17 @@ jobs:
           git commit -qm "AndroidX files for the screen previews (${GITHUB_SHA::7})"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/android-preview-deps
 
-  # Runs the APK on an emulator and keeps pictures of its screens on the android-ci branch.
+  # Runs the APK on emulators and keeps pictures of its screens on the android-ci branch. The
+  # screens are split over a few emulators, because CI's emulator tends to quit after about
+  # eight app starts.
   screens:
-    name: Screenshots
+    name: Screenshots (${{ matrix.part }} of 3)
     needs: apk
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/android')
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -117,11 +123,32 @@ jobs:
           profile: pixel_7
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash android/tools/ci_screens.sh haze-android.apk shots
-      - name: Publish
+          script: bash android/tools/ci_screens.sh haze-android.apk shots ${{ matrix.part }} 3
+      - uses: actions/upload-artifact@v4
         if: always()
+        with:
+          name: shots-${{ matrix.part }}
+          path: shots/
+          if-no-files-found: ignore
+
+  publish-screens:
+    name: Publish screenshots
+    needs: screens
+    if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/android'))
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shots-*
+          merge-multiple: true
+          path: shots
+      - uses: actions/download-artifact@v4
+        with:
+          name: haze-android
+          path: shots
+      - name: Publish
         run: |
-          mkdir -p shots && cp haze-android.apk shots/ && cd shots
+          cd shots
           git init -q -b android-ci
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

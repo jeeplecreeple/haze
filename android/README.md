@@ -55,8 +55,9 @@ opens the app with the demo library at that screen.
 ## CI
 
 - `.github/workflows/android.yml` builds and tests the engine and builds the APK. On pushes to the
-  `android` branch it also installs the APK on an emulator, takes a picture of each screen in
-  `tools/ci_screens.txt`, and keeps the pictures, the APK and the log on the `android-ci` branch.
+  `android` branch it also installs the APK on three emulators (CI's emulator tends to quit after
+  about eight app starts), takes a picture of each screen in `tools/ci_screens.txt`, and keeps the
+  pictures, the APK and the logs on the `android-ci` branch.
 - `.github/workflows/build.yml` calls it for every release, and the APK is attached to the release
   as `haze-android.apk`.
 

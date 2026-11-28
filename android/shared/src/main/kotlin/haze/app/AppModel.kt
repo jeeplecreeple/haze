@@ -240,6 +240,8 @@ class AppModel(
     /** Checks for a saved login and signs in with it; called once at start. */
     fun start() {
         if (_settings.value.checkUpdates) checkForUpdate(quiet = true)
+        // An update downloaded last time has been installed (or given up on) by now.
+        updatesDir?.let { dir -> scope.launch(Dispatchers.IO) { dir.listFiles()?.forEach { it.delete() } } }
         scope.launch {
             if (demo) {
                 signedIn(source.me())
