@@ -27,6 +27,8 @@ pub struct Track {
     pub duration_ms: u32,
     pub explicit: bool,
     pub image_url: Option<String>,
+    pub album_id: Option<String>,
+    pub artist_ids: Vec<String>,
 }
 
 /// The song links in a playlist, in order (podcast episodes and local files are skipped).
@@ -98,11 +100,12 @@ fn to_track(uri: &str, t: &metadata::Track) -> Option<Track> {
     let album = t.album.as_ref();
     let image_url = album.and_then(|a| {
         let images = if a.cover_group.image.is_empty() { &a.cover } else { &a.cover_group.image };
-        // DEFAULT is the 300 px size, the one the Web API reader picks too.
+        // LARGE is 640 px, sharp enough for the Now Playing cover; the app asks Spotify's image
+        // server for smaller copies of it for lists.
         let pick = images
             .iter()
-            .find(|i| i.size() == metadata::image::Size::DEFAULT)
-            .or_else(|| images.iter().find(|i| i.size() == metadata::image::Size::LARGE))
+            .find(|i| i.size() == metadata::image::Size::LARGE)
+            .or_else(|| images.iter().find(|i| i.size() == metadata::image::Size::DEFAULT))
             .or(images.first())?;
         let hex: String = pick.file_id().iter().map(|b| format!("{b:02x}")).collect();
         (!hex.is_empty()).then(|| format!("https://i.scdn.co/image/{hex}"))
@@ -116,7 +119,16 @@ fn to_track(uri: &str, t: &metadata::Track) -> Option<Track> {
         duration_ms: t.duration().max(0) as u32,
         explicit: t.explicit(),
         image_url,
+        album_id: album.and_then(|a| base62(a.gid())),
+        artist_ids: t.artist.iter().filter_map(|a| base62(a.gid())).collect(),
     })
+}
+
+fn base62(gid: &[u8]) -> Option<String> {
+    if gid.len() != 16 {
+        return None;
+    }
+    SpotifyId::from_raw(gid).ok()?.to_base62().ok()
 }
 
 #[cfg(test)]

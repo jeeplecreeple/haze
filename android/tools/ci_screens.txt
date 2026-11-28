@@ -1,0 +1,11 @@
+home
+player
+lyrics
+queue
+search
+library
+dj
+album
+artist
+settings
+settings-player
