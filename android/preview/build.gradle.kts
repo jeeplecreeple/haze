@@ -25,6 +25,8 @@ kotlin {
 dependencies {
     implementation(compose.desktop.currentOs)
     implementation(libs.cmp.material3)
+    implementation(libs.haze.core)
+    implementation(libs.haze.blur)
     implementation(libs.okhttp)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.swing)

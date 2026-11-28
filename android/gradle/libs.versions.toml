@@ -14,6 +14,8 @@ coil = "3.6.3"
 okhttp = "5.5.1"
 serialization = "1.13.0"
 coroutines = "1.11.0"
+# Frosted glass: blurs what is behind the panels (Android 12 and newer; a tinted panel before that).
+hazeBlur = "2.1.0"
 junit = "4.13.2"
 
 [libraries]
@@ -36,6 +38,8 @@ kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 cmp-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMultiplatformMaterial3" }
 junit = { module = "junit:junit", version.ref = "junit" }
+haze-core = { module = "dev.chrisbanes.haze:haze", version.ref = "hazeBlur" }
+haze-blur = { module = "dev.chrisbanes.haze:haze-blur", version.ref = "hazeBlur" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
