@@ -46,6 +46,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 /** Something that loads: still loading, there, or failed with a message to show. */
@@ -102,6 +103,8 @@ class AppModel(
     speech: Speech? = null,
     /** Why the playback engine didn't start, when it didn't (shown instead of the sign-in page). */
     private val startProblem: String? = null,
+    /** Where updates are downloaded to; null where Haze can't install them itself (it opens the link instead). */
+    private val updatesDir: File? = null,
 ) {
     private val _settings = MutableStateFlow(loadSettings())
     val settings: StateFlow<Settings> = _settings
@@ -164,6 +167,27 @@ class AppModel(
                 runCatching { checkLatestRelease(http, appVersion) }
                     .getOrElse { if (quiet) UpdateCheck.NotChecked else UpdateCheck.Failed }
             }
+        }
+    }
+
+    /** Whether tapping an update downloads and installs it right here (rather than opening its link). */
+    fun installsUpdates(found: UpdateCheck.Available): Boolean = updatesDir != null && found.isApk
+
+    /** Downloads the update that was found; the screen then hands the file to Android's installer. */
+    fun downloadUpdate() {
+        val found = _update.value as? UpdateCheck.Available ?: return
+        val dir = updatesDir ?: return
+        if (found.download is Download.Running || !found.isApk) return
+        _update.value = found.copy(download = Download.Running(0f))
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    downloadApk(http, found.url, File(dir, "haze-${found.version}.apk")) { p ->
+                        _update.value = found.copy(download = Download.Running(p))
+                    }
+                }
+            }
+            _update.value = found.copy(download = result.fold({ Download.Done(it) }, { Download.Failed }))
         }
     }
 

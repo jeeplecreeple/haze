@@ -7,6 +7,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.content.FileProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,6 +28,7 @@ import haze.ui.DemoArt
 import haze.ui.Platform
 import haze.ui.theme.accentFromPixels
 import io.github.jeeplecreeple.haze.BuildConfig
+import java.io.File
 
 /** Spotify serves each cover in three sizes; ask for the smallest one that's big enough. */
 fun spotifySized(url: String, px: Int): String {
@@ -103,6 +105,14 @@ class AndroidPlatform(private val activity: ComponentActivity, private val image
 
     override fun toast(message: String) {
         Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
+    }
+
+    override fun installApk(file: File) {
+        val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.files", file)
+        val install = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // The first time, Android's installer asks to allow Haze to install apps, then carries on.
+        runCatching { activity.startActivity(install) }.onFailure { toast("Couldn't open Android's installer") }
     }
 
     override fun share(text: String) {

@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -36,6 +38,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import haze.app.AppModel
+import haze.app.Download
 import haze.app.Load
 import haze.app.LocalApp
 import haze.app.Session
@@ -43,6 +47,7 @@ import haze.app.UpdateCheck
 import haze.model.Source
 import haze.settings.HomeSection
 import haze.ui.LocalPlatform
+import haze.ui.Platform
 import haze.ui.Route
 import haze.ui.SettingsSection
 import haze.ui.Tab
@@ -71,6 +76,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Opens the page for something songs come from. */
 fun UiState.openSource(source: Source) {
@@ -219,31 +225,61 @@ fun HomeScreen(ui: UiState) {
     }
 }
 
-/** A newer Haze is on GitHub. Tapping downloads it; Android installs it over this one. */
+/** What tapping an update does: download and install it inside Haze where it can, or open its link. */
+internal fun getUpdate(app: AppModel, platform: Platform, found: UpdateCheck.Available) {
+    val download = found.download
+    when {
+        !app.installsUpdates(found) -> platform.openUrl(found.url)
+        download is Download.Done -> platform.installApk(download.file)
+        download is Download.Running -> {}
+        else -> app.downloadUpdate()
+    }
+}
+
+/** A line under an update's name saying what tapping it does, or how its download is going. */
+internal fun updateDetail(app: AppModel, found: UpdateCheck.Available): String = when (val d = found.download) {
+    is Download.Running -> if (d.progress < 0f) "Downloading…" else "Downloading… ${(d.progress * 100).roundToInt()}%"
+    is Download.Done -> "Downloaded. Tap to install it."
+    Download.Failed -> "The download stopped. Tap to try again."
+    Download.NotStarted ->
+        if (app.installsUpdates(found)) "Tap to update. Your login and settings stay."
+        else "Tap to download it, then open the file to update."
+}
+
+/** A newer Haze is on GitHub. Tapping downloads it and opens Android's installer. */
 @Composable
 private fun UpdateBanner(update: UpdateCheck.Available, onLater: () -> Unit, modifier: Modifier = Modifier) {
+    val app = LocalApp.current
     val platform = LocalPlatform.current
     val c = Haze.colors
-    Row(
+    val progress = (update.download as? Download.Running)?.progress
+    Column(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Haze.shapes.large))
             .background(c.surface)
             .background(Brush.horizontalGradient(listOf(c.accent.copy(alpha = 0.24f), c.accent.copy(alpha = 0.04f))))
-            .pressable(scale = 0.98f) { platform.openUrl(update.url) }
-            .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .pressable(scale = 0.98f) { getUpdate(app, platform, update) },
     ) {
-        Box(Modifier.size(42.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) {
-            HazeIcon(Lucide.Download, size = 20.dp, tint = c.onAccent)
+        Row(Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(42.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) {
+                HazeIcon(Lucide.Download, size = 20.dp, tint = c.onAccent)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                HText("Haze ${update.version} is out", Haze.type.title, maxLines = 1)
+                Spacer(Modifier.height(2.dp))
+                HText(updateDetail(app, update), Haze.type.bodySmall, color = c.muted, maxLines = 2)
+            }
+            IconBtn(Lucide.X, onLater, size = 18.dp, tint = c.muted, description = "Not now")
         }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            HText("Haze ${update.version} is out", Haze.type.title, maxLines = 1)
-            Spacer(Modifier.height(2.dp))
-            HText("Tap to download it, then open the file to update.", Haze.type.bodySmall, color = c.muted, maxLines = 2)
+        if (progress != null) {
+            // A thin bar along the bottom edge while it downloads.
+            val shown by animateFloatAsState(progress.coerceAtLeast(0f), tween(300), label = "updateProgress")
+            Box(Modifier.fillMaxWidth().height(3.dp).background(c.text.copy(alpha = 0.08f))) {
+                Box(Modifier.fillMaxWidth(shown).height(3.dp).background(c.accent))
+            }
         }
-        IconBtn(Lucide.X, onLater, size = 18.dp, tint = c.muted, description = "Not now")
     }
 }
 

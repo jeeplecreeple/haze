@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import haze.app.LocalApp
+import haze.app.Download
 import haze.app.Session
 import haze.app.UpdateCheck
 import haze.settings.CoverShape
@@ -447,9 +448,11 @@ private fun UpdateRow() {
     val app = LocalApp.current
     val platform = LocalPlatform.current
     when (val check = app.update.collectAsState().value) {
-        is UpdateCheck.Available -> LinkRow("Download Haze ${check.version}", "Open the file when it's downloaded to update. Your settings stay.", Lucide.Download, external = true) {
-            platform.openUrl(check.url)
-        }
+        is UpdateCheck.Available -> SettingRow(
+            if (check.download is Download.Done) "Install Haze ${check.version}" else "Update to Haze ${check.version}",
+            updateDetail(app, check), Lucide.Download, onClick = { getUpdate(app, platform, check) },
+            enabled = check.download !is Download.Running,
+        )
         UpdateCheck.Checking -> SettingRow("Checking…", "Looking on GitHub", Lucide.RefreshCw, enabled = false)
         UpdateCheck.Newest -> SettingRow("Check again", "You have the newest Haze", Lucide.RefreshCw, onClick = { app.checkForUpdate() })
         UpdateCheck.Failed -> SettingRow("Try again", "Couldn't reach GitHub. Check your connection.", Lucide.RefreshCw, onClick = { app.checkForUpdate() })

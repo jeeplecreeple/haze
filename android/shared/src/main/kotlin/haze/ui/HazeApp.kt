@@ -35,8 +35,10 @@ import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import haze.app.AppModel
+import haze.app.Download
 import haze.app.LocalApp
 import haze.app.Session
+import haze.app.UpdateCheck
 import haze.settings.Settings
 import haze.ui.components.Dock
 import haze.ui.components.DockHeight
@@ -93,6 +95,13 @@ fun HazeApp(app: AppModel, platform: Platform, insets: Insets = Insets(), ui: Ui
     val art = player.track?.imageUrl
     LaunchedEffect(art) {
         app.coverAccent.value = art?.let { runCatching { platform.accentOf(it) }.getOrNull() }
+    }
+
+    // An update that finished downloading goes straight to Android's installer.
+    val update by app.update.collectAsState()
+    val downloaded = ((update as? UpdateCheck.Available)?.download as? Download.Done)?.file
+    LaunchedEffect(downloaded) {
+        downloaded?.let(platform::installApk)
     }
 
     val palette = animatePalette(paletteFor(settings, coverAccent, platform.systemAccent))

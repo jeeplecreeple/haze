@@ -114,8 +114,9 @@ DJ's spoken intros use the phone's own voice, which you can change on the phone 
 **Settings → System → Text-to-speech** (the exact place varies by phone).
 
 **Updates:** when a new version is out, a card on Home offers it (switch that off under **Settings
-→ About**). Tap it to download the new APK, then open the file: it installs over the old one and
-keeps your login and settings.
+→ About**). Tap it, and Haze downloads the new version and opens Android's installer: tap
+**Update**. The first time, Android asks whether Haze may install apps: tap **Settings**, switch on
+**Allow from this source** and go back. Your login and settings stay.
 
 ### Build it yourself
 

@@ -12,6 +12,7 @@ import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import haze.app.AppModel
+import haze.app.Download
 import haze.app.Load
 import haze.app.MemoryStorage
 import haze.app.Session
@@ -73,6 +74,7 @@ class DesktopPlatform(private val fonts: File) : Platform {
     override val appVersion = "0.6.0"
     override fun toast(message: String) {}
     override fun share(text: String) {}
+    override fun installApk(file: java.io.File) {}
 }
 
 /** One picture: how the app is set up, and what's open. */
@@ -91,6 +93,9 @@ val scenarios = listOf(
     Scenario("home-light", settings = { it.copy(theme = "light") }),
     Scenario("home-idle", playing = false),
     Scenario("home-update") { app, _ -> app.showUpdateForPreview(UpdateCheck.Available("0.6.1", "https://github.com/jeeplecreeple/haze/releases")) },
+    Scenario("home-update-downloading") { app, _ ->
+        app.showUpdateForPreview(UpdateCheck.Available("0.6.1", "https://example.com/haze-android.apk", Download.Running(0.42f)))
+    },
     Scenario("player") { _, ui -> ui.openPlayer() },
 ) + PlayerLook.PRESETS.map { name ->
     Scenario("player-${name.lowercase()}", settings = look(name)) { _, ui -> ui.openPlayer() }

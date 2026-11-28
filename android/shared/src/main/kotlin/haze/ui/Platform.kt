@@ -5,6 +5,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontFamily
+import java.io.File
 
 /**
  * What the shared screens need from the system they run on: the Android app provides the real
@@ -41,6 +42,9 @@ interface Platform {
 
     /** Hands [text] (a link) to another app: the share sheet on Android. */
     fun share(text: String)
+
+    /** Opens the system installer for a downloaded update (Android). */
+    fun installApk(file: File)
 }
 
 val LocalPlatform = staticCompositionLocalOf<Platform> { error("no Platform provided") }

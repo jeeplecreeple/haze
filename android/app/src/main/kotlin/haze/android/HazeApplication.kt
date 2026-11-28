@@ -27,6 +27,8 @@ class HazeApplication : Application() {
             AppModel(
                 scope, FileStorage(File(filesDir, "haze")), engine ?: DemoEngine(), core = engine, demo = false,
                 appVersion = BuildConfig.VERSION_NAME, speech = AndroidSpeech(this), startProblem = problem,
+                // Shared with the system installer through the FileProvider (res/xml/file_paths.xml).
+                updatesDir = File(cacheDir, "updates"),
             ).also { app ->
                 engine?.onInterrupt = { pause -> if (pause) app.player.pause() else app.player.play() }
             }

@@ -5,6 +5,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.File
 import java.io.IOException
 
 /** What the last look on GitHub for a newer Haze found. */
@@ -13,9 +14,19 @@ sealed interface UpdateCheck {
     data object Checking : UpdateCheck
     data object Newest : UpdateCheck
 
-    /** [url] downloads the APK, or opens the release page when the release has none yet. */
-    data class Available(val version: String, val url: String) : UpdateCheck
+    /** [url] is the release's APK, or its page when it has none yet. */
+    data class Available(val version: String, val url: String, val download: Download = Download.NotStarted) : UpdateCheck {
+        val isApk: Boolean get() = url.endsWith(".apk")
+    }
     data object Failed : UpdateCheck
+}
+
+/** How downloading an update inside Haze is going. */
+sealed interface Download {
+    data object NotStarted : Download
+    data class Running(val progress: Float) : Download
+    data class Done(val file: File) : Download
+    data object Failed : Download
 }
 
 private const val LATEST_RELEASE = "https://api.github.com/repos/jeeplecreeple/haze/releases/latest"
@@ -44,6 +55,42 @@ internal fun checkLatestRelease(http: OkHttpClient, current: String): UpdateChec
         val apk = release.assets.firstOrNull { it.name.endsWith(".apk") }
         return UpdateCheck.Available(version, apk?.url ?: release.page)
     }
+}
+
+/**
+ * Downloads the APK at [url] to [to] (blocking), reporting each whole percent to [progress].
+ * Older downloads in the same folder are deleted first.
+ */
+internal fun downloadApk(http: OkHttpClient, url: String, to: File, progress: (Float) -> Unit): File {
+    val dir = to.parentFile ?: throw IOException("No folder for the download")
+    dir.mkdirs()
+    dir.listFiles()?.forEach { it.delete() }
+    val part = File(dir, to.name + ".part")
+    http.newCall(Request.Builder().url(url).build()).execute().use { resp ->
+        if (!resp.isSuccessful) throw IOException("GitHub answered ${resp.code}")
+        val total = resp.body.contentLength()
+        var done = 0L
+        var shown = -1
+        part.outputStream().use { out ->
+            resp.body.byteStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    out.write(buffer, 0, n)
+                    done += n
+                    val percent = if (total > 0) (done * 100 / total).toInt() else -1
+                    if (percent != shown) {
+                        shown = percent
+                        progress(percent / 100f)
+                    }
+                }
+            }
+        }
+        if (total > 0 && done != total) throw IOException("The download stopped early")
+    }
+    if (!part.renameTo(to)) throw IOException("Couldn't save the download")
+    return to
 }
 
 /** Whether version [a] comes after [b], number by number (so 0.5.10 is after 0.5.9). */
