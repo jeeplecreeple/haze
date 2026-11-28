@@ -63,6 +63,33 @@ jobs:
           path: haze-android.apk
           if-no-files-found: error
 
+  # The screen previews (android/preview) draw with Compose for desktop, which needs a few AndroidX
+  # files from Google's Maven repository. This keeps a copy on the android-preview-deps branch for
+  # machines that can't reach it.
+  preview-deps:
+    name: Preview dependencies
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Copy the AndroidX files
+        working-directory: android
+        run: ./gradlew -p preview exportAndroidxDeps --stacktrace
+      - name: Publish
+        run: |
+          cd android/preview/build/androidx-deps
+          git init -q -b android-preview-deps
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "AndroidX files for the screen previews (${GITHUB_SHA::7})"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/android-preview-deps
+
   # Runs the APK on an emulator and keeps pictures of its screens on the android-ci branch.
   screens:
     name: Screenshots
