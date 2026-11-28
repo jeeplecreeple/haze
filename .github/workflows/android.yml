@@ -94,8 +94,7 @@ jobs:
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/android-preview-deps
 
   # Runs the APK on emulators and keeps pictures of its screens on the android-ci branch. The
-  # screens are split over a few emulators, because CI's emulator tends to quit after about
-  # eight app starts.
+  # screens are split over a few emulators, so one emulator quitting doesn't lose them all.
   screens:
     name: Screenshots (${{ matrix.part }} of 3)
     needs: apk
@@ -122,7 +121,9 @@ jobs:
           target: google_apis
           profile: pixel_7
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # ANGLE over SwiftShader: with plain SwiftShader the emulator itself quit on the first
+          # frame of the album, DJ and Now Playing settings pages, every time.
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: bash android/tools/ci_screens.sh haze-android.apk shots ${{ matrix.part }} 3
       - uses: actions/upload-artifact@v4
         if: always()
