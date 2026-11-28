@@ -47,7 +47,9 @@ tasks.register("exportAndroidxDeps") {
         val dest = out.get().asFile
         val configs = listOf("runtimeClasspath", "compileClasspath", "testRuntimeClasspath", "testCompileClasspath")
         val ids = configs.flatMap { name ->
-            configurations[name].incoming.resolutionResult.allComponents.mapNotNull { it.id as? ModuleComponentIdentifier }
+            val incoming = configurations[name].incoming
+            incoming.files.files // downloads the jars, not just the metadata
+            incoming.resolutionResult.allComponents.mapNotNull { it.id as? ModuleComponentIdentifier }
         }.filter { it.group.startsWith("androidx.") }.toSet()
         val cache = gradle.gradleUserHomeDir.resolve("caches/modules-2/files-2.1")
         ids.forEach { id ->
