@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.iml
+.idea/
+core/target/
+# Signing keys never go in the repository (CI derives them from a secret, see tools/signing_key.py).
+*.keystore
+*.jks
+*.p12

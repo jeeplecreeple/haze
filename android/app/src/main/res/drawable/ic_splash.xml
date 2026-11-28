@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by android/tools/make_icon.py -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M14,54a40,40 0,1 1,80,0a40,40 0,1 1,-80,0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="18" android:startY="18" android:endX="90" android:endY="90">
+                <item android:offset="0" android:color="#FFF5589A" />
+                <item android:offset="1" android:color="#FF8A3EE6" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group android:scaleX="2.05" android:scaleY="2.05" android:translateX="31.9" android:translateY="32.4">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M2.1000000000000005,18a3.8,3.8 0,1 1,7.6,0a3.8,3.8 0,1 1,-7.6,0ZM14.099999999999998,16a3.8,3.8 0,1 1,7.6,0a3.8,3.8 0,1 1,-7.6,0Z" />
+        <path android:pathData="M9,18V5l12,-2v13" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.7"
+            android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M35.5,28.0Q35.5,36.0 43.5,36.0Q35.5,36.0 35.5,44.0Q35.5,36.0 27.5,36.0Q35.5,36.0 35.5,28.0Z" />
+</vector>

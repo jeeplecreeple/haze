@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="haze_background">#FF0F0F14</color>
+    <color name="haze_accent">#FFFF5C8A</color>
+</resources>
