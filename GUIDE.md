@@ -4,13 +4,14 @@ This guide takes you from download to your first DJ set. You need **Spotify Prem
 Spotify only lets Premium accounts stream audio through third-party apps.
 
 **The short version:** install Haze, make a free Spotify developer app, paste its Client ID into
-Haze and log in. To use the DJ, add an API key from an AI provider in Settings.
+Haze and log in. To use the DJ, add an API key from an AI provider in Settings. On an Android
+phone it's even shorter: install the APK and sign in (see [Android](#android)).
 
 # WARNING!
 Haze was built and tested on CachyOS. Please [Open a issue](https://github.com/jeeplecreeple/haze/issues) stating if it worked or not. Even if it did work, this is still appreciated.
 
 ## Guide
-1. [Install](#1-install)
+1. [Install](#1-install) (and [on Android](#android))
 2. [Create your Spotify app](#2-create-your-spotify-app)
 3. [Log in](#3-log-in)
 4. [Play your music](#4-play-your-music)
@@ -89,11 +90,40 @@ work through it.
 2. Run `haze.exe`. SmartScreen may warn that the app isn't recognised, because it isn't signed.
    Choose **More info**, then **Run anyway**.
 
+### Android
+
+Haze for Android runs on phones with Android 8 or newer. It plays music itself, like the desktop
+app, so you don't need the Spotify app, and you can skip step 2: the phone doesn't need a Spotify
+developer app.
+
+1. On your phone, open the [Releases page](https://github.com/jeeplecreeple/haze/releases/latest)
+   and tap **haze-android.apk** to download it.
+2. Open the downloaded file, from the browser's downloads or its notification. The first time,
+   Android asks whether your browser may install apps: tap **Settings**, switch on **Allow from
+   this source**, go back and tap **Install**.
+3. If Play Protect says it doesn't recognise the app, tap **More details**, then **Install
+   anyway**. Haze isn't on the Play Store, so Google hasn't checked it.
+4. Open Haze and tap **Sign in with Spotify**. Log in (tap **Agree** if Spotify asks), and you're
+   sent back to Haze. If the browser ends on a page that won't load instead, copy that page's
+   address, go back to Haze, tap **Paste the address** and paste it.
+5. A short setup lets you pick a theme, how Now Playing looks, and the DJ's AI service (Groq is
+   free, see [Add an API key](#add-an-api-key)). All of it can be changed later in **Settings**.
+
+Music keeps playing with the screen off, and the lock screen and notification have controls. The
+DJ's spoken intros use the phone's own voice, which you can change on the phone under
+**Settings → System → Text-to-speech** (the exact place varies by phone).
+
+**Updates:** when a new version is out, a card on Home offers it (switch that off under **Settings
+→ About**). Tap it to download the new APK, then open the file: it installs over the old one and
+keeps your login and settings.
+
 ### Build it yourself
 
 See [Building](README.md#building) in the README. Always build with `cargo build --release --locked`.
 
 ## 2. Create your Spotify app
+
+On Android, skip this step: the phone app signs in without one.
 
 You only do this once. Haze logs in through a free developer app that belongs to you, so no one
 else's app or server sits between you and Spotify.
@@ -151,6 +181,11 @@ either paste a key into **API key** or leave it empty and set the environment va
 | xAI (Grok) | <https://console.x.ai> | `XAI_API_KEY` |
 | Cerebras (free tier) | <https://cloud.cerebras.ai> | `CEREBRAS_API_KEY` |
 | Ollama (on your computer) | No key. Install from <https://ollama.com> and run `ollama pull llama3.2` | |
+
+On Android, the DJ's settings are under **Settings → DJ**, and keys are pasted there (phones have
+no environment variables). To use Ollama from your phone, start Ollama on your computer with
+`OLLAMA_HOST=0.0.0.0 ollama serve` so other devices on your Wi-Fi can reach it, and set **Address**
+to your computer's address with `:11434/v1` at the end, for example `http://192.168.1.20:11434/v1`.
 
 Each one already knows its address and a sensible model, so a key is all it needs.
 
@@ -517,4 +552,8 @@ Media keys always work. On macOS, `Ctrl` in a shortcut also means `Cmd`.
 | A plugin's command doesn't run | Check it's switched on in **Settings → Plugins** and that its events are among the ones listed under [Making a plugin](#making-a-plugin). Run Haze from a terminal to see the command's errors. |
 | A plugin from GitHub fails while downloading | The repository has to be public, and the name typed as `owner/name`. |
 | The visualizer doesn't move | It only moves while Haze is playing. Make sure **Visualizer** isn't **Off** in **Settings → Player**, and try raising **Sensitivity**. |
+| Android says the app can't be installed | An older Haze signed with a different key is on the phone (a test build, for example). Uninstall it, then install the new one. |
+| Android: sign-in never comes back to Haze | Tap **Paste the address** in Haze, copy the address of the page the browser ended on (it starts with `http://127.0.0.1:8898/login`) and paste it. |
+| Android: music stops when the screen turns off | Some phones close apps in the background to save battery. Open the phone's **Settings → Apps → Haze → Battery** and choose **Unrestricted** (or turn off battery optimisation for Haze). |
+| Android: the DJ can't reach Ollama | The phone and computer must be on the same Wi-Fi, Ollama must be started with `OLLAMA_HOST=0.0.0.0`, and **Address** must be the computer's address, not `localhost`. |
 | Something else | Run Haze from a terminal with `RUST_LOG=haze=debug` and include what it prints in an [issue](https://github.com/jeeplecreeple/haze/issues/new). |

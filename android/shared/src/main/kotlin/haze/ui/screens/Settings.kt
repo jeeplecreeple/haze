@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import haze.app.LocalApp
 import haze.app.Session
+import haze.app.UpdateCheck
 import haze.settings.CoverShape
 import haze.settings.DjConfig
 import haze.settings.DjMode
@@ -409,6 +410,10 @@ private fun settingEntries(ui: UiState, s: Settings): List<SettingEntry> {
     add(O, "Help", "Source code", "github open") {
         LinkRow("Source code", "github.com/jeeplecreeple/haze", Lucide.Link, external = true) { platform.openUrl(REPO) }
     }
+    add(O, "Updates", "Check for updates", "new version upgrade apk github") {
+        ToggleRow("Check for updates", "Look on GitHub for a newer Haze when it opens", s.checkUpdates) { v -> set { copy(checkUpdates = v) } }
+    }
+    add(O, "Updates", "Check now", "new version upgrade download apk") { UpdateRow() }
     add(O, "Start over", "Run setup again", "first run welcome tour") {
         SettingRow("Run setup again", "Pick a theme, a look and the DJ again", Lucide.RefreshCw, onClick = { set { copy(setupDone = false) } })
     }
@@ -433,6 +438,22 @@ private fun AccountRow() {
                 Haze.type.bodySmall, color = Haze.colors.muted, maxLines = 1,
             )
         }
+    }
+}
+
+/** What the last look for a newer Haze found, and a way to look again or download it. */
+@Composable
+private fun UpdateRow() {
+    val app = LocalApp.current
+    val platform = LocalPlatform.current
+    when (val check = app.update.collectAsState().value) {
+        is UpdateCheck.Available -> LinkRow("Download Haze ${check.version}", "Open the file when it's downloaded to update. Your settings stay.", Lucide.Download, external = true) {
+            platform.openUrl(check.url)
+        }
+        UpdateCheck.Checking -> SettingRow("Checking…", "Looking on GitHub", Lucide.RefreshCw, enabled = false)
+        UpdateCheck.Newest -> SettingRow("Check again", "You have the newest Haze", Lucide.RefreshCw, onClick = { app.checkForUpdate() })
+        UpdateCheck.Failed -> SettingRow("Try again", "Couldn't reach GitHub. Check your connection.", Lucide.RefreshCw, onClick = { app.checkForUpdate() })
+        UpdateCheck.NotChecked -> SettingRow("Check now", "See if there's a newer Haze", Lucide.RefreshCw, onClick = { app.checkForUpdate() })
     }
 }
 

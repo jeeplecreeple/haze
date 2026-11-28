@@ -151,6 +151,26 @@ class AppModel(
 
     /** For pictures of the DJ before it's set up, in demo mode. */
     var demoDjUnset = false
+
+    private val _update = MutableStateFlow<UpdateCheck>(UpdateCheck.NotChecked)
+    val update: StateFlow<UpdateCheck> = _update
+
+    /** Looks on GitHub for a newer Haze. [quiet] (the check when Haze opens) doesn't report failures. */
+    fun checkForUpdate(quiet: Boolean = false) {
+        if (demo || _update.value == UpdateCheck.Checking) return
+        _update.value = UpdateCheck.Checking
+        scope.launch {
+            _update.value = withContext(Dispatchers.IO) {
+                runCatching { checkLatestRelease(http, appVersion) }
+                    .getOrElse { if (quiet) UpdateCheck.NotChecked else UpdateCheck.Failed }
+            }
+        }
+    }
+
+    /** For the previews: shows what an update check found. */
+    fun showUpdateForPreview(check: UpdateCheck) {
+        _update.value = check
+    }
     private val lrclib = Lrclib(http, "haze-android/$appVersion (https://github.com/jeeplecreeple/haze)")
     private val lyricsCache = LinkedHashMap<String, Lyrics?>()
     private var lyricsJob: Job? = null
@@ -195,6 +215,7 @@ class AppModel(
 
     /** Checks for a saved login and signs in with it; called once at start. */
     fun start() {
+        if (_settings.value.checkUpdates) checkForUpdate(quiet = true)
         scope.launch {
             if (demo) {
                 signedIn(source.me())

@@ -173,7 +173,8 @@ fun DjScreen(ui: UiState) {
                     modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 18.dp),
                 )
             }
-            item(key = "start") {
+            // The setup card above already has the buttons for getting started.
+            if (ready || dj.on) item(key = "start") {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     when {
                         dj.thinking && !onAir -> PillButton("Picking songs…", {}, Modifier.weight(1f), icon = Lucide.Sparkles, enabled = false, height = 54.dp)
@@ -181,11 +182,7 @@ fun DjScreen(ui: UiState) {
                             PillButton("New set", { app.dj.start(dj.request) }, Modifier.weight(1f), icon = Lucide.RefreshCw, kind = ButtonKind.Tonal, height = 54.dp, enabled = !dj.thinking)
                             PillButton("Stop", { app.dj.stop() }, Modifier.weight(1f), icon = Lucide.Square, kind = ButtonKind.Tonal, height = 54.dp)
                         }
-                        else -> PillButton(
-                            if (ready) "Start the DJ" else "Set up the DJ",
-                            { if (ready) app.dj.start(request.trim()) else ui.open(Route.SettingsPage(SettingsSection.Dj)) },
-                            Modifier.weight(1f), icon = if (ready) Solid.Play else Lucide.KeyRound, height = 54.dp,
-                        )
+                        else -> PillButton("Start the DJ", { app.dj.start(request.trim()) }, Modifier.weight(1f), icon = Solid.Play, height = 54.dp)
                     }
                 }
             }
@@ -238,7 +235,7 @@ fun DjScreen(ui: UiState) {
                 item(key = "saidHeader") { SectionHeader("On air") }
                 items(said, key = { "said${it.at}" }) { line -> SaidRow(line) }
             }
-            item(key = "brain") {
+            if (ready) item(key = "brain") {
                 BrainCard(
                     title = if (app.demo) "Demo DJ" else "Thinking with ${config.provider.label.substringBefore(" (")}",
                     detail = if (app.demo) "Made-up picks, no AI service needed" else "${config.modelOrDefault()} · ${config.mode.label}",

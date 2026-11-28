@@ -25,6 +25,10 @@ data class Settings(
     /** Your own Spotify developer app for the Web API (optional; see the guide). */
     val spotifyClientId: String = "",
     val setupDone: Boolean = false,
+    /** Look on GitHub for a newer Haze when it opens. */
+    val checkUpdates: Boolean = true,
+    /** The update you said "Later" to, so Home stops offering it. */
+    val skippedUpdate: String = "",
 )
 
 @Serializable

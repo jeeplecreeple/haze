@@ -30,7 +30,10 @@ that runs on **your own** LLM API key.
   that can share themes as text, an accent that follows the cover art, a layout editor and saved
   layouts, your own fonts, eight built-in app icons or your own (also used for the desktop shortcut
   and Dock), your own playlist covers, corner radius, compact rows, and a shortcut editor.
-- Linux (Arch, Debian, Ubuntu, Fedora, ...), Windows and macOS.
+- **On your phone too.** A native Android app (Kotlin and Jetpack Compose) on the same engine,
+  with the cookie covers, visualizer, synced lyrics, the DJ, lock-screen controls and an update
+  notice. No Spotify app needed.
+- Linux (Arch, Debian, Ubuntu, Fedora, ...), Windows, macOS and Android 8 or newer.
 
 > ⚠️ **The macOS and Windows builds are NOT tested.** They compile in CI, but nobody has played
 > music with them yet. If you try one, you're very welcome to
@@ -45,10 +48,11 @@ Get the latest build from [Releases](https://github.com/jeeplecreeple/haze/relea
 | --- | --- |
 | Debian, Ubuntu and derivatives | `haze-linux-x86_64.deb` / `haze-linux-arm64.deb` |
 | Any other Linux | `haze-linux-x86_64.tar.gz` / `haze-linux-arm64.tar.gz` |
-| Arch Linux | `makepkg -si`, see the [Arch steps in the guide](GUIDE.md#arch-linux) |
+| Arch Linux | `makepkg -si`, see the [Arch steps in the guide](GUIDE.md#arch-manjaro-endeavouros-cachyos) |
 | macOS, Apple Silicon (untested) | `haze-macos-arm64.zip` |
 | macOS, Intel (untested) | `haze-macos-x86_64.zip` |
 | Windows 10/11 (untested) | `haze-windows-x86_64.zip` |
+| Android 8 or newer | `haze-android.apk`, see [Android in the guide](GUIDE.md#android) |
 
 **New here? The [guide](GUIDE.md) walks through install, Spotify setup, the DJ and customising.**
 
@@ -122,9 +126,11 @@ cargo build --release --locked
 Always build with `--locked`: the lockfile pins `vergen` to 9.0.x, which librespot 0.8's build script
 needs.
 
+The Android app is in [`android/`](android/README.md), which explains how to build it.
+
 Packaging: `packaging/arch/PKGBUILD` for Arch, `cargo deb` for a `.deb` (Debian/Ubuntu). The GitHub
-Actions workflow builds and packages Linux (x86_64, arm64), macOS (Apple Silicon, Intel) and Windows
-on every push, and pushing a `v*` tag publishes them as a GitHub release.
+Actions workflow builds and packages Linux (x86_64, arm64), macOS (Apple Silicon, Intel), Windows and
+Android on every push, and pushing a `v*` tag publishes them as a GitHub release.
 
 ## Default shortcuts
 

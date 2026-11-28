@@ -39,8 +39,10 @@ import androidx.compose.ui.unit.sp
 import haze.app.Load
 import haze.app.LocalApp
 import haze.app.Session
+import haze.app.UpdateCheck
 import haze.model.Source
 import haze.settings.HomeSection
+import haze.ui.LocalPlatform
 import haze.ui.Route
 import haze.ui.SettingsSection
 import haze.ui.Tab
@@ -49,6 +51,7 @@ import haze.ui.components.Avatar
 import haze.ui.components.CardSpacing
 import haze.ui.components.CoverCard
 import haze.ui.components.HText
+import haze.ui.components.IconBtn
 import haze.ui.components.LocalBottomSpace
 import haze.ui.components.LocalInsets
 import haze.ui.components.PageGlow
@@ -112,6 +115,7 @@ fun HomeScreen(ui: UiState) {
     val settings by app.settings.collectAsState()
     val session by app.session.collectAsState()
     val player by app.player.state.collectAsState()
+    val update by app.update.collectAsState()
     val user = (session as? Session.Ready)?.user
     val list = rememberLazyListState()
     list.followScrollToTop(ui)
@@ -135,6 +139,14 @@ fun HomeScreen(ui: UiState) {
                         HText(if (settings.home.greeting) greeting() + (user?.name?.let { ",\n$it" } ?: "") else "Home", Haze.type.display, maxLines = 3)
                     }
                     Avatar(user?.imageUrl, Modifier.size(44.dp).pressable { ui.open(Route.SettingsPage()) }, hint = 44.dp)
+                }
+            }
+            (update as? UpdateCheck.Available)?.takeIf { it.version != settings.skippedUpdate }?.let { found ->
+                item(key = "update") {
+                    UpdateBanner(
+                        found, onLater = { app.updateSettings { it.copy(skippedUpdate = found.version) } },
+                        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 18.dp),
+                    )
                 }
             }
             for (section in settings.home.sections) {
@@ -204,6 +216,34 @@ fun HomeScreen(ui: UiState) {
         TopBar("Home", list.scrolledPast(220)) {
             Avatar(user?.imageUrl, Modifier.padding(end = 8.dp).size(32.dp).graphicsLayer { alpha = if (list.firstVisibleItemIndex > 0 || list.firstVisibleItemScrollOffset > 220) 1f else 0f }.pressable { ui.open(Route.SettingsPage()) }, hint = 32.dp)
         }
+    }
+}
+
+/** A newer Haze is on GitHub. Tapping downloads it; Android installs it over this one. */
+@Composable
+private fun UpdateBanner(update: UpdateCheck.Available, onLater: () -> Unit, modifier: Modifier = Modifier) {
+    val platform = LocalPlatform.current
+    val c = Haze.colors
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Haze.shapes.large))
+            .background(c.surface)
+            .background(Brush.horizontalGradient(listOf(c.accent.copy(alpha = 0.24f), c.accent.copy(alpha = 0.04f))))
+            .pressable(scale = 0.98f) { platform.openUrl(update.url) }
+            .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(42.dp).clip(CircleShape).background(c.accent), contentAlignment = Alignment.Center) {
+            HazeIcon(Lucide.Download, size = 20.dp, tint = c.onAccent)
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            HText("Haze ${update.version} is out", Haze.type.title, maxLines = 1)
+            Spacer(Modifier.height(2.dp))
+            HText("Tap to download it, then open the file to update.", Haze.type.bodySmall, color = c.muted, maxLines = 2)
+        }
+        IconBtn(Lucide.X, onLater, size = 18.dp, tint = c.muted, description = "Not now")
     }
 }
 

@@ -68,7 +68,10 @@ jobs:
   # machines that can't reach it.
   preview-deps:
     name: Preview dependencies
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    # Not when the release build calls this workflow; and Maven Central sometimes turns CI away
+    # (too many requests), which shouldn't mark the whole run as failed.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/android')
+    continue-on-error: true
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -94,7 +97,7 @@ jobs:
   screens:
     name: Screenshots
     needs: apk
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/android')
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4

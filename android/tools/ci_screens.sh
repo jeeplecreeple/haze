@@ -8,29 +8,45 @@ out=$2
 pkg=io.github.jeeplecreeple.haze
 mkdir -p "$out"
 
-# A freshly booted emulator often shows "System UI isn't responding" and the like; hide those.
-adb shell settings put global hide_error_dialogs 1
-sleep 25
-adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
-adb shell input keyevent KEYCODE_HOME
+# Every adb call gets a time limit: when the emulator dies, adb would otherwise wait for it forever.
+a() { timeout "${LIMIT:-60}" adb "$@"; }
+alive() { [ "$(timeout 10 adb get-state 2>/dev/null)" = device ]; }
 
-adb install -r "$apk"
-adb logcat -c
+# A freshly booted emulator often shows "System UI isn't responding" and the like; hide those.
+a shell settings put global hide_error_dialogs 1
+sleep 25
+a shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
+a shell input keyevent KEYCODE_HOME
+
+LIMIT=180 a install -r "$apk"
+a logcat -c
+# Kept running the whole time, so the log survives even if the emulator doesn't.
+adb logcat -v time > "$out/logcat-all.txt" 2>/dev/null &
+logger=$!
 
 shot() {
     local name=$1
     shift
-    adb shell am force-stop "$pkg"
-    adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
-    adb shell am start -W -n "$pkg/haze.android.MainActivity" "$@" >/dev/null
+    a shell am force-stop "$pkg"
+    a shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
+    a shell am start -W -n "$pkg/haze.android.MainActivity" "$@" >/dev/null
     sleep "${WAIT:-6}"
-    adb exec-out screencap -p > "$out/$name.png"
+    a exec-out screencap -p > "$out/$name.png.part"
+    if [ -s "$out/$name.png.part" ]; then mv "$out/$name.png.part" "$out/$name.png"; else rm -f "$out/$name.png.part"; fi
 }
 
 shot launch
 for screen in $(cat "$(dirname "$0")/ci_screens.txt" 2>/dev/null); do
+    if ! alive; then
+        echo "The emulator stopped before '$screen'; skipping the rest." | tee "$out/emulator-stopped.txt"
+        # Whether the machine ran out of memory and killed it.
+        sudo dmesg -T 2>/dev/null | grep -iE "out of memory|oom|killed process" | tail -20 >> "$out/emulator-stopped.txt"
+        break
+    fi
+    echo "$screen"
     shot "$screen" --es demo 1 --es screen "$screen"
 done
 
-adb logcat -d -v time > "$out/logcat-all.txt"
+kill "$logger" 2>/dev/null
 grep -E "haze|Haze|AndroidRuntime|FATAL|libc|DEBUG" "$out/logcat-all.txt" > "$out/logcat.txt" || true
+exit 0

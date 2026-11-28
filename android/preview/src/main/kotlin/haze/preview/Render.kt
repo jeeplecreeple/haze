@@ -15,6 +15,7 @@ import haze.app.AppModel
 import haze.app.Load
 import haze.app.MemoryStorage
 import haze.app.Session
+import haze.app.UpdateCheck
 import haze.data.Demo
 import haze.model.Source
 import haze.player.DemoEngine
@@ -89,6 +90,7 @@ val scenarios = listOf(
     Scenario("home"),
     Scenario("home-light", settings = { it.copy(theme = "light") }),
     Scenario("home-idle", playing = false),
+    Scenario("home-update") { app, _ -> app.showUpdateForPreview(UpdateCheck.Available("0.6.1", "https://github.com/jeeplecreeple/haze/releases")) },
     Scenario("player") { _, ui -> ui.openPlayer() },
 ) + PlayerLook.PRESETS.map { name ->
     Scenario("player-${name.lowercase()}", settings = look(name)) { _, ui -> ui.openPlayer() }
@@ -130,6 +132,10 @@ val scenarios = listOf(
     Scenario("settings-lyrics") { _, ui -> ui.open(Route.SettingsPage(SettingsSection.Lyrics)) },
     Scenario("settings-dj") { _, ui -> ui.open(Route.SettingsPage(SettingsSection.Dj)) },
     Scenario("settings-about") { _, ui -> ui.open(Route.SettingsPage(SettingsSection.About)) },
+    Scenario("settings-about-update") { app, ui ->
+        app.showUpdateForPreview(UpdateCheck.Available("0.6.1", "https://github.com/jeeplecreeple/haze/releases"))
+        ui.open(Route.SettingsPage(SettingsSection.About))
+    },
     Scenario("settings-light", settings = { it.copy(theme = "light") }) { _, ui -> ui.open(Route.SettingsPage()) },
     Scenario("splash", playing = false, signedIn = false),
     Scenario("welcome", playing = false, signedIn = false) { app, _ -> app.showSessionForPreview(Session.SignedOut) },

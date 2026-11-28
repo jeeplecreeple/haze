@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -124,13 +123,13 @@ private fun LyricsList(lyrics: Lyrics, prefs: LyricsPrefs, playing: Boolean, glo
         snapshotFlow { list.isScrollInProgress }.filter { it }.collect { if (list.isScrollInProgress) lastTouch = System.currentTimeMillis() }
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val top = maxHeight * 0.28f
-        val density = LocalDensity.current
+        // Where the playing line sits; words that aren't timed simply start below the top fade.
+        val top = maxHeight * if (lyrics.synced) 0.28f else 0.16f
         LaunchedEffect(active) {
             if (!lyrics.synced || active < 0) return@LaunchedEffect
             if (System.currentTimeMillis() - lastTouch < 3500) return@LaunchedEffect
-            val offset = with(density) { -top.roundToPx() }
-            list.animateScrollToItem(active, offset)
+            // The list's top padding already puts the line at `top`.
+            list.animateScrollToItem(active)
         }
         LazyColumn(
             state = list,
@@ -141,11 +140,12 @@ private fun LyricsList(lyrics: Lyrics, prefs: LyricsPrefs, playing: Boolean, glo
                     drawContent()
                     // Fade the lines out at the top and bottom edges.
                     drawRect(
-                        Brush.verticalGradient(0f to Color.Transparent, 0.08f to Color.Black, 0.86f to Color.Black, 1f to Color.Transparent),
+                        Brush.verticalGradient(0f to Color.Transparent, 0.16f to Color.Black, 0.84f to Color.Black, 1f to Color.Transparent),
                         blendMode = BlendMode.DstIn,
                     )
                 },
-            contentPadding = PaddingValues(top = 24.dp, bottom = maxHeight * 0.55f),
+            // Room below to scroll the last line up to the playing spot.
+            contentPadding = PaddingValues(top = top, bottom = maxHeight * 0.55f),
         ) {
             if (!lyrics.synced) item {
                 HText("These lyrics aren't timed to the song.", Haze.type.bodySmall, Modifier.padding(horizontal = 28.dp, vertical = 8.dp), color = c.muted)
