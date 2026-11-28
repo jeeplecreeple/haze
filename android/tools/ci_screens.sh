@@ -2,8 +2,8 @@
 # Installs the APK on the emulator, opens screens and saves a picture of each (CI only).
 # Usage: ci_screens.sh APK OUT [PART PARTS]: with PART and PARTS, only every PARTS-th screen of
 # ci_screens.txt, starting at the PART-th, so several emulators can share the list.
-# The first picture (part 1) is the real app: the sign-in page, as there's no Spotify login on
-# CI. The rest use the made-up demo library: am start --es demo 1 --es screen <name>.
+# The first picture (part 1, "launch") is the real app: the welcome page, as there's no Spotify
+# login on CI. The rest use the made-up demo library: am start --es demo 1 --es screen <name>.
 set -uo pipefail
 apk=$1
 out=$2

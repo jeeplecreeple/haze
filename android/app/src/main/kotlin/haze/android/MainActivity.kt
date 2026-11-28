@@ -22,7 +22,6 @@ import coil3.ImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.google.common.util.concurrent.ListenableFuture
 import haze.app.AppModel
-import haze.app.Session
 import haze.data.Demo
 import haze.model.Source
 import haze.settings.PlayerBackground
@@ -125,7 +124,6 @@ class MainActivity : ComponentActivity() {
             }
             "menu" -> ui.menu = TrackMenu(Demo.tracks[3], Source.FromAlbum(Demo.albums[0]))
             "setup" -> app.updateSettings { it.copy(setupDone = false) }
-            "welcome" -> app.showSessionForPreview(Session.SignedOut)
         }
     }
 }
