@@ -19,7 +19,12 @@ val signingStore = System.getenv("HAZE_SIGNING_STORE")?.let(::file)?.takeIf { it
 
 android {
     namespace = "io.github.jeeplecreeple.haze"
-    compileSdk = 37
+    // Compose 1.13 needs the 37.1 platform (Android 17's first minor update).
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "io.github.jeeplecreeple.haze"
