@@ -1,0 +1,169 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../collection/1.7.0/collection-1.7.0.module",
+    "group": "androidx.collection",
+    "module": "collection",
+    "version": "1.7.0",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.7.0",
+      "buildId:": "16220685"
+    }
+  },
+  "variants": [
+    {
+      "name": "jvmApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.annotation",
+          "module": "annotation",
+          "version": {
+            "requires": "1.9.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.1.20"
+          }
+        },
+        {
+          "group": "org.jspecify",
+          "module": "jspecify",
+          "version": {
+            "requires": "1.0.0"
+          }
+        }
+      ],
+      "dependencyConstraints": [
+        {
+          "group": "androidx.collection",
+          "module": "collection-ktx",
+          "version": {
+            "requires": "1.7.0"
+          },
+          "reason": "collection is in atomic group androidx.collection"
+        }
+      ],
+      "files": [
+        {
+          "name": "collection-jvm-1.7.0.jar",
+          "url": "collection-jvm-1.7.0.jar",
+          "size": 935553,
+          "sha512": "552cd5c71bd22e04450241b51e66e8fe34370ff4099d3f2f3b1261ab3babb76ffbb28b088ba0554829899a84ce442bc162cc2f4dac47f324c140cba993425347",
+          "sha256": "3f53cacff8421a11cd659a0ca5e914ae605cafe6ad72970633b986a152476649",
+          "sha1": "541276c6be6718da6d952cc617151747aa0e1023",
+          "md5": "f07b9af9f4334a7f3bcacd833c6c46b0"
+        }
+      ]
+    },
+    {
+      "name": "jvmRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.annotation",
+          "module": "annotation",
+          "version": {
+            "requires": "1.9.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.1.20"
+          }
+        },
+        {
+          "group": "org.jspecify",
+          "module": "jspecify",
+          "version": {
+            "requires": "1.0.0"
+          }
+        }
+      ],
+      "dependencyConstraints": [
+        {
+          "group": "androidx.collection",
+          "module": "collection-ktx",
+          "version": {
+            "requires": "1.7.0"
+          },
+          "reason": "collection is in atomic group androidx.collection"
+        },
+        {
+          "group": "org.jetbrains.compose.collection-internal",
+          "module": "collection",
+          "version": {
+            "requires": "1.8.0"
+          },
+          "reason": "prevents symbols duplication"
+        }
+      ],
+      "files": [
+        {
+          "name": "collection-jvm-1.7.0.jar",
+          "url": "collection-jvm-1.7.0.jar",
+          "size": 935553,
+          "sha512": "552cd5c71bd22e04450241b51e66e8fe34370ff4099d3f2f3b1261ab3babb76ffbb28b088ba0554829899a84ce442bc162cc2f4dac47f324c140cba993425347",
+          "sha256": "3f53cacff8421a11cd659a0ca5e914ae605cafe6ad72970633b986a152476649",
+          "sha1": "541276c6be6718da6d952cc617151747aa0e1023",
+          "md5": "f07b9af9f4334a7f3bcacd833c6c46b0"
+        }
+      ]
+    },
+    {
+      "name": "jvmSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencyConstraints": [
+        {
+          "group": "androidx.collection",
+          "module": "collection-ktx",
+          "version": {
+            "requires": "1.7.0"
+          },
+          "reason": "collection is in atomic group androidx.collection"
+        }
+      ],
+      "files": [
+        {
+          "name": "collection-jvm-1.7.0-sources.jar",
+          "url": "collection-jvm-1.7.0-sources.jar",
+          "size": 299639,
+          "sha512": "596294d50cd9924fb02eeb526f10bcf50ca51b79c9abf8df6f76e9f8dde0114bcdc42083ee0383c7a0d7a234efd49458591bdf06bef88e922ad132a3ec8bd9cf",
+          "sha256": "a2b66f3b5cd0f38384d468908cf184cadaa53c9805222cf9c711ca04956f4079",
+          "sha1": "ee91e961355f49bbcf25a0e23d8bcd5a6652cc39",
+          "md5": "8c02d6cff08bd6ccf836ae5e6b7b2091"
+        }
+      ]
+    }
+  ]
+}
