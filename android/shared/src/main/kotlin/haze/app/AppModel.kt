@@ -426,7 +426,7 @@ class AppModel(
         return when {
             "Unable to resolve host" in m || "UnknownHost" in e.javaClass.simpleName -> "You're offline"
             "timeout" in m.lowercase() -> "Spotify took too long to answer"
-            m.isNotBlank() -> m.take(220)
+            m.isNotBlank() -> m.take(360)
             else -> "Something went wrong"
         }
     }

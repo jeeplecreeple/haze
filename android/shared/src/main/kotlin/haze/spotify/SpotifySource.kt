@@ -163,6 +163,7 @@ class SpotifySource(
 
     override suspend fun playlistTracks(playlist: Playlist, onFirstPage: (List<Track>) -> Unit): List<Track> = withContext(Dispatchers.IO) {
         val core = core
+        var playerProblem: String? = null
         if (core != null) {
             val viaCore = runCatching {
                 val uris = core.playlistUris(playlist.id).filter { it.startsWith("spotify:track:") }
@@ -175,14 +176,21 @@ class SpotifySource(
                 out
             }
             viaCore.getOrNull()?.let { return@withContext it }
+            playerProblem = viaCore.exceptionOrNull()?.message
         }
         val id = playlist.id
         val parse = { text: String -> HazeJson.decodeFromString<Page<Saved>>(text) }
         val items = try {
-            paged("/playlists/$id/items?limit=50", parse = parse)
+            try {
+                paged("/playlists/$id/items?limit=50", parse = parse)
+            } catch (e: SpotifyError) {
+                if (e.status != 404) throw e
+                paged("/playlists/$id/tracks?limit=50", parse = parse)
+            }
         } catch (e: SpotifyError) {
-            if (e.status != 404) throw e
-            paged("/playlists/$id/tracks?limit=50", parse = parse)
+            // Your Spotify app may only read your own playlists, so the player's error is the one that says what went wrong.
+            val why = playerProblem ?: throw e
+            throw SpotifyError(e.status, "The player couldn't read this playlist ($why), and Spotify only lets your app read your own.")
         }
         items.mapNotNull { (it.track ?: it.item)?.toTrack() }
     }

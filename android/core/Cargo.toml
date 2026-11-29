@@ -30,6 +30,10 @@ protobuf = "3.7"
 [target.'cfg(target_os = "android")'.dependencies]
 android_logger = { version = "0.15", default-features = false }
 
+# librespot-core with one change, so the engine talks to Spotify as the desktop app does (see vendor/README.md).
+[patch.crates-io]
+librespot-core = { path = "vendor/librespot-core" }
+
 # Its own workspace, so it doesn't join the desktop app's.
 [workspace]
 

@@ -49,13 +49,22 @@ impl log::Log for ProblemLogger {
             && record.target().starts_with("librespot")
             && let Ok(mut last) = LAST_PROBLEM.lock()
         {
-            *last = Some(record.args().to_string());
+            *last = Some(short_problem(&record.args().to_string()));
         }
         #[cfg(target_os = "android")]
         log::Log::log(&self.inner, record);
     }
 
     fn flush(&self) {}
+}
+
+/// The useful end of a librespot warning: "Skipping to next track, unable to load track
+/// <SpotifyUri(..)>: <reason>" becomes just the reason, so it fits on the phone's screen.
+fn short_problem(message: &str) -> String {
+    match message.split_once("unable to load track <") {
+        Some((_, rest)) => rest.split_once(">: ").map_or(rest, |(_, why)| why).to_string(),
+        None => message.to_string(),
+    }
 }
 
 fn init_logging() {
@@ -67,5 +76,17 @@ fn init_logging() {
     };
     if log::set_boxed_logger(Box::new(logger)).is_ok() {
         log::set_max_level(log::LevelFilter::Info);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::short_problem;
+
+    #[test]
+    fn load_failures_keep_only_the_reason() {
+        let message = r#"Skipping to next track, unable to load track <SpotifyUri("spotify:track:0hrBpAOgrt8RXigk83LLNE")>: Error { kind: Unavailable, error: "no audio" }"#;
+        assert_eq!(short_problem(message), r#"Error { kind: Unavailable, error: "no audio" }"#);
+        assert_eq!(short_problem("Something else"), "Something else");
     }
 }
