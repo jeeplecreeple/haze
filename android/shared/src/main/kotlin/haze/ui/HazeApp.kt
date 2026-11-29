@@ -117,7 +117,7 @@ fun HazeApp(app: AppModel, platform: Platform, insets: Insets = Insets(), ui: Ui
                 when (val s = session) {
                     Session.Starting -> Splash()
                     is Session.Ready -> if (settings.setupDone) MainScreen(ui) else SetupFlow(ui)
-                    else -> WelcomeScreen(s)
+                    else -> WelcomeScreen(s, ui)
                 }
             }
         }

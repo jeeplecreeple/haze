@@ -268,17 +268,6 @@ impl Engine {
         crate::viz::clear();
     }
 
-    /// A Web API access token from the playback login (login5, what Spotify's own apps use).
-    pub fn web_token(&self) -> Result<(String, u64)> {
-        let session = self.session()?;
-        let _rt = self.rt.enter();
-        let token = self
-            .rt
-            .block_on(session.login5().auth_token())
-            .map_err(|e| anyhow!("Spotify token: {e}"))?;
-        Ok((token.access_token, token.expires_in.as_secs()))
-    }
-
     pub fn playlist_uris(&self, playlist_id: &str) -> Result<Vec<String>> {
         let session = self.session()?;
         self.rt.block_on(crate::lists::playlist_uris(&session, playlist_id))

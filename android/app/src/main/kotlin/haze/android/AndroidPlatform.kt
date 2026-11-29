@@ -1,6 +1,8 @@
 package haze.android
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -118,5 +120,12 @@ class AndroidPlatform(private val activity: ComponentActivity, private val image
     override fun share(text: String) {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         runCatching { activity.startActivity(Intent.createChooser(send, null)) }
+    }
+
+    override fun copyText(text: String) {
+        val clipboard = activity.getSystemService(ClipboardManager::class.java) ?: return
+        clipboard.setPrimaryClip(ClipData.newPlainText("Haze", text))
+        // Android 13 and newer show their own note when something is copied.
+        if (Build.VERSION.SDK_INT < 33) toast("Copied")
     }
 }

@@ -284,13 +284,6 @@ class NativeEngine(context: Context) : Engine, SpotifyCore {
 
     override fun forgetLogin() = Native.forgetLogin()
 
-    override fun webToken(): Pair<String, Long> {
-        val o = HazeJson.parseToJsonElement(Native.webToken()).jsonObject
-        o["error"]?.jsonPrimitive?.contentOrNull?.let { throw IllegalStateException(it) }
-        val token = o["token"]?.jsonPrimitive?.contentOrNull ?: throw IllegalStateException("No token")
-        return token to (o["expires_in"]?.jsonPrimitive?.longOrNull ?: 3600L)
-    }
-
     override fun playlistUris(id: String): List<String> {
         val json = Native.playlistUris(id)
         failIfError(json)

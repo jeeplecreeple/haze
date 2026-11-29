@@ -43,6 +43,9 @@ interface Platform {
     /** Hands [text] (a link) to another app: the share sheet on Android. */
     fun share(text: String)
 
+    /** Puts [text] on the clipboard. */
+    fun copyText(text: String)
+
     /** Opens the system installer for a downloaded update (Android). */
     fun installApk(file: File)
 }

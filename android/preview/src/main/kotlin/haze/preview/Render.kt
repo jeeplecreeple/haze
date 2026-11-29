@@ -75,6 +75,7 @@ class DesktopPlatform(private val fonts: File) : Platform {
     override fun toast(message: String) {}
     override fun share(text: String) {}
     override fun installApk(file: java.io.File) {}
+    override fun copyText(text: String) {}
 }
 
 /** One picture: how the app is set up, and what's open. */
@@ -144,7 +145,20 @@ val scenarios = listOf(
     Scenario("settings-light", settings = { it.copy(theme = "light") }) { _, ui -> ui.open(Route.SettingsPage()) },
     Scenario("splash", playing = false, signedIn = false),
     Scenario("welcome", playing = false, signedIn = false) { app, _ -> app.showSessionForPreview(Session.SignedOut) },
-    Scenario("welcome-signing-in", playing = false, signedIn = false) { app, _ -> app.showSessionForPreview(Session.SigningIn("Waiting for Spotify…")) },
+    Scenario("welcome-signing-in", playing = false, signedIn = false) { app, _ ->
+        app.showSessionForPreview(Session.SigningIn("Step 1 of 2: your library", "Sign in on Spotify's page and tap Agree. Haze comes back by itself."))
+    },
+    Scenario("welcome-app", playing = false, signedIn = false) { app, ui ->
+        app.showSessionForPreview(Session.SignedOut)
+        ui.spotifyAppPage = true
+    },
+    Scenario("welcome-app-filled", playing = false, signedIn = false, settings = { it.copy(spotifyClientId = "3f9a1c0e7b2d4e8f9a6c5b1d0e7f2a4c") }) { app, ui ->
+        app.showSessionForPreview(Session.SignedOut)
+        ui.spotifyAppPage = true
+    },
+    Scenario("welcome-has-app", playing = false, signedIn = false, settings = { it.copy(spotifyClientId = "3f9a1c0e7b2d4e8f9a6c5b1d0e7f2a4c") }) { app, _ ->
+        app.showSessionForPreview(Session.SignedOut)
+    },
     Scenario("welcome-failed", playing = false, signedIn = false) { app, _ -> app.showSessionForPreview(Session.Failed("Spotify Premium is needed to play music.")) },
     Scenario("setup-theme", playing = false, settings = { it.copy(setupDone = false) }),
     Scenario("setup-look", playing = false, settings = { it.copy(setupDone = false) }) { _, ui -> ui.setupStep = 1 },

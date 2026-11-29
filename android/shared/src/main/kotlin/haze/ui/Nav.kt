@@ -95,6 +95,9 @@ class UiState(startTab: Tab = Tab.Home) {
     /** Which step of the first-run setup is showing. */
     var setupStep by mutableIntStateOf(0)
 
+    /** Whether the sign-in page shows how to make your own Spotify app. */
+    var spotifyAppPage by mutableStateOf(false)
+
     /** What's typed on the Search page; kept while you look at other tabs. */
     var searchQuery by mutableStateOf("")
 

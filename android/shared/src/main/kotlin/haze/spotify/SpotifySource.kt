@@ -57,6 +57,13 @@ private const val MAX_LIST = 10_000
 @Serializable private data class RContext(val type: String = "", val uri: String = "")
 @Serializable private data class RPlayed(val track: RTrack? = null, val context: RContext? = null)
 
+/** [seconds] in words: "40 seconds", "about 3 minutes", "about 17 hours". */
+internal fun waitText(seconds: Long): String = when {
+    seconds < 90 -> "$seconds seconds"
+    seconds < 90 * 60 -> "about ${(seconds + 30) / 60} minutes"
+    else -> "about ${(seconds + 1800) / 3600} hours"
+}
+
 private fun largest(images: List<Img>?): String? = images.orEmpty().maxByOrNull { it.width ?: 640 }?.url?.takeIf { it.isNotEmpty() }
 
 private fun RTrack.toTrack(albumFallback: RAlbum? = null): Track? {
@@ -112,9 +119,11 @@ class SpotifySource(
                 when {
                     resp.isSuccessful -> return@withContext resp.body.string()
                     resp.code == 401 && !refreshed -> { refreshed = true }
-                    resp.code == 429 && attempt < 3 -> {
+                    resp.code == 429 -> {
                         val wait = resp.header("Retry-After")?.toLongOrNull() ?: 2
-                        if (wait > 30) throw SpotifyError(429, "Spotify asked Haze to wait ${wait}s")
+                        if (wait > 30 || attempt == 3) {
+                            throw SpotifyError(429, "Spotify says too many requests came from your Spotify app. Try again in ${waitText(wait)}.")
+                        }
                         delay(wait * 1000)
                     }
                     else -> {
@@ -129,7 +138,7 @@ class SpotifySource(
                 }
             }
         }
-        throw SpotifyError(429, "Spotify kept rate-limiting Haze")
+        throw SpotifyError(401, "Spotify didn't take Haze's sign-in. Sign out and in again.")
     }
 
     private suspend fun <T> paged(first: String, limit: Int = MAX_LIST, parse: (String) -> Page<T>): List<T> {

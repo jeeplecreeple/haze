@@ -396,8 +396,8 @@ private fun settingEntries(ui: UiState, s: Settings): List<SettingEntry> {
     add(U, "Spotify", "Sign out", "log out leave") {
         SettingRow("Sign out", "Forget your Spotify login on this phone", Lucide.LogOut, onClick = { app.signOut() }, danger = true)
     }
-    add(U, "Advanced", "Spotify client ID", "developer app own") {
-        TextRow("Your own Spotify app", s.spotifyClientId, "Client ID (optional)", "Only if the guide tells you to; most people leave this empty") { v -> set { copy(spotifyClientId = v.trim()) } }
+    add(U, "Spotify", "Your Spotify app", "client id developer app dashboard") {
+        TextRow("Your Spotify app", s.spotifyClientId, "Client ID", "Haze reads your library through it. A new one is used from the next time you sign in.") { v -> set { copy(spotifyClientId = v.trim()) } }
     }
 
     // About

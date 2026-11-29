@@ -233,18 +233,6 @@ pub extern "system" fn Java_haze_core_Native_spectrum<'l>(
     })
 }
 
-/// `webToken()`: `{"token": ..., "expires_in": seconds}` or `{"error": ...}`.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_haze_core_Native_webToken<'l>(mut env: JNIEnv<'l>, _: JClass<'l>) -> jstring {
-    let result = guard(error_json("panic"), || {
-        with_engine(|engine| match engine.web_token() {
-            Ok((token, expires_in)) => json!({ "token": token, "expires_in": expires_in }).to_string(),
-            Err(e) => error_json(e),
-        })
-    });
-    to_java(&mut env, &result)
-}
-
 /// `playlistUris(id)`: a JSON array of song links, or `{"error": ...}`.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_haze_core_Native_playlistUris<'l>(mut env: JNIEnv<'l>, _: JClass<'l>, id: JString<'l>) -> jstring {

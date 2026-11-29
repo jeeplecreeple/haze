@@ -16,6 +16,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,6 +64,9 @@ import haze.dj.DjState
 import haze.settings.LlmProvider
 import haze.settings.PlayerLook
 import haze.settings.keyUrl
+import haze.spotify.REDIRECT_URI
+import haze.spotify.SPOTIFY_DASHBOARD
+import haze.spotify.looksLikeClientId
 import haze.ui.LocalPlatform
 import haze.ui.UiState
 import haze.ui.components.ButtonKind
@@ -117,60 +123,178 @@ fun Splash() {
 
 /** The first screen: what Haze is, and signing in with Spotify. */
 @Composable
-fun WelcomeScreen(session: Session) {
+fun WelcomeScreen(session: Session, ui: UiState) {
     val app = LocalApp.current
     val platform = LocalPlatform.current
     val c = Haze.colors
-    val insets = LocalInsets.current
+    val signIn = { app.signIn { platform.openUrl(it) } }
+    platform.BackHandler(ui.spotifyAppPage) { ui.spotifyAppPage = false }
     Box(Modifier.fillMaxSize().background(c.background)) {
         Aurora(Modifier.fillMaxSize())
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val tall = maxHeight
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = tall)
-                    .padding(start = 24.dp, end = 24.dp, top = insets.top + 20.dp, bottom = insets.bottom + 20.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Spacer(Modifier.height(24.dp))
-                    LogoWithRings(Modifier.size(210.dp))
-                    Spacer(Modifier.height(14.dp))
-                    HText("Haze", Haze.type.display.copy(fontSize = 48.sp, lineHeight = 52.sp))
-                    Spacer(Modifier.height(6.dp))
-                    HText("Your music, your way.", Haze.type.title.copy(fontSize = 20.sp), color = c.text.copy(alpha = 0.9f))
-                    Spacer(Modifier.height(22.dp))
-                    Features()
+        AnimatedContent(
+            ui.spotifyAppPage, Modifier.fillMaxSize(),
+            transitionSpec = {
+                val dir = if (targetState) 1 else -1
+                (slideInHorizontally(tween(380)) { it / 4 * dir } + fadeIn(tween(380))) togetherWith
+                    (slideOutHorizontally(tween(300)) { -it / 4 * dir } + fadeOut(tween(220)))
+            },
+            label = "welcome",
+        ) { appPage ->
+            if (appPage) {
+                SpotifyAppPage(onBack = { ui.spotifyAppPage = false }) {
+                    ui.spotifyAppPage = false
+                    signIn()
                 }
-                Column(Modifier.fillMaxWidth().padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    when {
-                        app.playerMissing -> Problem(
-                            (session as? Session.Failed)?.message ?: "Haze's player didn't start on this phone.",
-                            action = "Report a problem",
-                        ) { platform.openUrl("https://github.com/jeeplecreeple/haze/issues") }
-                        session is Session.SigningIn -> SigningIn(session.step)
-                        else -> {
-                            if (session is Session.Failed) {
-                                Problem(session.message)
-                                Spacer(Modifier.height(14.dp))
+            } else {
+                WelcomeMain(session, onSignIn = signIn, onChangeApp = { ui.spotifyAppPage = true })
+            }
+        }
+    }
+}
+
+@Composable
+private fun WelcomeMain(session: Session, onSignIn: () -> Unit, onChangeApp: () -> Unit) {
+    val app = LocalApp.current
+    val platform = LocalPlatform.current
+    val settings by app.settings.collectAsState()
+    val c = Haze.colors
+    val insets = LocalInsets.current
+    val appId = settings.spotifyClientId.trim()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val tall = maxHeight
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = tall)
+                .padding(start = 24.dp, end = 24.dp, top = insets.top + 20.dp, bottom = insets.bottom + 20.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.height(24.dp))
+                LogoWithRings(Modifier.size(210.dp))
+                Spacer(Modifier.height(14.dp))
+                HText("Haze", Haze.type.display.copy(fontSize = 48.sp, lineHeight = 52.sp))
+                Spacer(Modifier.height(6.dp))
+                HText("Your music, your way.", Haze.type.title.copy(fontSize = 20.sp), color = c.text.copy(alpha = 0.9f))
+                Spacer(Modifier.height(22.dp))
+                Features()
+            }
+            Column(Modifier.fillMaxWidth().padding(top = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                when {
+                    app.playerMissing -> Problem(
+                        (session as? Session.Failed)?.message ?: "Haze's player didn't start on this phone.",
+                        action = "Report a problem",
+                    ) { platform.openUrl("https://github.com/jeeplecreeple/haze/issues") }
+                    session is Session.SigningIn -> SigningIn(session)
+                    else -> {
+                        if (session is Session.Failed) {
+                            Problem(session.message)
+                            Spacer(Modifier.height(14.dp))
+                        }
+                        PillButton(
+                            if (session is Session.Failed) "Try again" else "Sign in with Spotify",
+                            { if (looksLikeClientId(appId)) onSignIn() else onChangeApp() },
+                            Modifier.fillMaxWidth(), icon = Lucide.LogIn, height = 56.dp, color = HazePink,
+                        )
+                        if (looksLikeClientId(appId)) {
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                Modifier.clip(CircleShape).pressable(onClick = onChangeApp).padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                HText("Your Spotify app: ${appId.take(4)}…${appId.takeLast(4)}", Haze.type.caption, color = c.muted)
+                                Spacer(Modifier.width(8.dp))
+                                HText("Change", Haze.type.caption.copy(fontWeight = FontWeight.SemiBold))
                             }
-                            PillButton(
-                                if (session is Session.Failed) "Try again" else "Sign in with Spotify",
-                                { app.signIn { platform.openUrl(it) } },
-                                Modifier.fillMaxWidth(), icon = Lucide.LogIn, height = 56.dp, color = HazePink,
-                            )
                         }
                     }
-                    Spacer(Modifier.height(14.dp))
-                    HText(
-                        "Needs Spotify Premium. Haze isn't made by Spotify.",
-                        Haze.type.caption, color = c.muted, align = TextAlign.Center,
-                    )
+                }
+                Spacer(Modifier.height(14.dp))
+                HText(
+                    "Needs Spotify Premium. Haze isn't made by Spotify.",
+                    Haze.type.caption, color = c.muted, align = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Before the first sign-in: Haze reads your library through a Spotify app of your own (Spotify
+ * turns its own app's library requests away), so this shows how to make one and takes its Client ID.
+ */
+@Composable
+private fun SpotifyAppPage(onBack: () -> Unit, onSignIn: () -> Unit) {
+    val app = LocalApp.current
+    val platform = LocalPlatform.current
+    val settings by app.settings.collectAsState()
+    val c = Haze.colors
+    val insets = LocalInsets.current
+    val id = settings.spotifyClientId.trim()
+    val ok = looksLikeClientId(id)
+    val shape = RoundedCornerShape(Haze.shapes.large)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = insets.top, bottom = insets.bottom + 20.dp)) {
+        Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(CircleShape).pressable(onClick = onBack), contentAlignment = Alignment.Center) {
+                HazeIcon(Lucide.ArrowLeft, size = 24.dp, tint = c.text)
+            }
+        }
+        StepTitle(
+            "Your Spotify app",
+            "Haze reads your library through a free Spotify app of your own, like Haze on a computer. Already made one for Haze? Use its Client ID.",
+        )
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(shape).glass(shape, strength = 0.6f).padding(vertical = 6.dp)) {
+            NumberedStep(1, "Open Spotify's developer dashboard and log in.") {
+                Spacer(Modifier.height(10.dp))
+                PillButton("Open the dashboard", { platform.openUrl(SPOTIFY_DASHBOARD) }, kind = ButtonKind.Tonal, icon = Lucide.ExternalLink, height = 40.dp)
+            }
+            NumberedStep(2, "Tap Create app. Any name will do. Under Redirect URIs, add this address:") {
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Haze.shapes.medium)).background(c.raised).padding(start = 12.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    HText(REDIRECT_URI, Haze.type.bodySmall.copy(fontFamily = FontFamily.Monospace), Modifier.weight(1f).padding(vertical = 10.dp), maxLines = 1)
+                    Box(Modifier.size(40.dp).clip(CircleShape).pressable { platform.copyText(REDIRECT_URI) }, contentAlignment = Alignment.Center) {
+                        HazeIcon(Lucide.Copy, size = 18.dp, tint = c.text)
+                    }
                 }
             }
+            NumberedStep(3, "Tick Web API and Web Playback SDK, save, then copy the Client ID from the app's Settings.")
+        }
+        Spacer(Modifier.height(12.dp))
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(shape).glass(shape, strength = 0.6f).padding(vertical = 4.dp)) {
+            TextRow(
+                "Client ID", id, "Paste your Client ID",
+                if (id.isNotEmpty() && !ok) "That doesn't look like a Client ID. It's 32 letters and numbers." else null,
+            ) { v -> app.updateSettings { it.copy(spotifyClientId = v.trim()) } }
+        }
+        Spacer(Modifier.height(20.dp))
+        PillButton(
+            "Sign in with Spotify", onSignIn, Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            enabled = ok, icon = Lucide.LogIn, height = 56.dp, color = HazePink,
+        )
+        HText(
+            "The Client ID isn't a password. Haze signs in with PKCE, which needs no secret.",
+            Haze.type.caption, Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 14.dp), color = c.muted, align = TextAlign.Center,
+        )
+    }
+}
+
+/** One numbered step of a how-to, with anything extra (a button) under its text. */
+@Composable
+private fun NumberedStep(n: Int, text: String, extra: @Composable ColumnScope.() -> Unit = {}) {
+    val c = Haze.colors
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Box(Modifier.size(28.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
+            HText("$n", Haze.type.label, color = c.accent)
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f).padding(top = 3.dp)) {
+            HText(text, Haze.type.body)
+            extra()
         }
     }
 }
@@ -240,34 +364,45 @@ private fun Problem(message: String, action: String? = null, onAction: () -> Uni
 
 /** Waiting for Spotify's sign-in page, with a way back if the browser doesn't return by itself. */
 @Composable
-private fun SigningIn(step: String) {
+private fun SigningIn(session: Session.SigningIn) {
     val app = LocalApp.current
     val c = Haze.colors
     val shape = RoundedCornerShape(Haze.shapes.large)
-    var paste by rememberSaveable { mutableStateOf(false) }
-    var address by rememberSaveable { mutableStateOf("") }
+    // A new step (the player's login after the library's) starts with an empty box.
+    var paste by rememberSaveable(session.step) { mutableStateOf(false) }
+    var address by rememberSaveable(session.step) { mutableStateOf("") }
+    var wrong by rememberSaveable(session.step) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().clip(shape).glass(shape, strength = 0.7f).padding(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(22.dp), color = HazePink, strokeWidth = 2.5.dp)
             Spacer(Modifier.width(14.dp))
-            HText(step, Haze.type.subtitle)
+            HText(session.step, Haze.type.subtitle)
         }
-        Spacer(Modifier.height(8.dp))
-        HText("Sign in on Spotify's page, then come back here.", Haze.type.bodySmall, color = c.muted)
-        AnimatedVisibility(paste, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        if (session.hint != null) {
+            Spacer(Modifier.height(8.dp))
+            HText(session.hint, Haze.type.bodySmall, color = c.muted)
+        }
+        AnimatedVisibility(paste && session.hint != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Column {
                 Spacer(Modifier.height(6.dp))
                 TextRow(
                     "Address from the browser", address, "http://127.0.0.1:…",
-                    "If the browser ends on a page that won't load, copy its address and paste it here.",
-                ) { address = it }
-                PillButton("Continue", { app.signInWithPastedAddress(address.trim()) }, Modifier.padding(start = 16.dp), enabled = address.isNotBlank(), height = 44.dp)
+                    if (wrong) "That address doesn't have Spotify's reply in it. Copy the whole address from the browser."
+                    else "If the browser ends on a page that won't load, copy its address and paste it here.",
+                ) {
+                    address = it
+                    wrong = false
+                }
+                PillButton(
+                    "Continue", { wrong = !app.pasteSignInAddress(address) },
+                    Modifier.padding(start = 16.dp), enabled = address.isNotBlank(), height = 44.dp,
+                )
             }
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton("Cancel", { app.cancelSignIn() }, kind = ButtonKind.Tonal, height = 40.dp)
-            if (!paste) PillButton("Paste the address", { paste = true }, kind = ButtonKind.Ghost, icon = Lucide.ClipboardPaste, height = 40.dp)
+            if (!paste && session.hint != null) PillButton("Paste the address", { paste = true }, kind = ButtonKind.Ghost, icon = Lucide.ClipboardPaste, height = 40.dp)
         }
     }
 }

@@ -5,7 +5,7 @@ Spotify only lets Premium accounts stream audio through third-party apps.
 
 **The short version:** install Haze, make a free Spotify developer app, paste its Client ID into
 Haze and log in. To use the DJ, add an API key from an AI provider in Settings. On an Android
-phone it's even shorter: install the APK and sign in (see [Android](#android)).
+phone, install the APK and sign in with the same Spotify app (see [Android](#android)).
 
 # WARNING!
 Haze was built and tested on CachyOS. Please [Open a issue](https://github.com/jeeplecreeple/haze/issues) stating if it worked or not. Even if it did work, this is still appreciated.
@@ -93,8 +93,9 @@ work through it.
 ### Android
 
 Haze for Android runs on phones with Android 8 or newer. It plays music itself, like the desktop
-app, so you don't need the Spotify app, and you can skip step 2: the phone doesn't need a Spotify
-developer app.
+app, so you don't need the Spotify app. It reads your library through your own Spotify developer
+app, as the desktop does: if you made one for Haze on a computer, use the same one. If not, Haze
+shows you how, and [step 2](#2-create-your-spotify-app) works from the phone's browser too.
 
 1. On your phone, open the [Releases page](https://github.com/jeeplecreeple/haze/releases/latest)
    and tap **haze-android.apk** to download it.
@@ -103,10 +104,14 @@ developer app.
    this source**, go back and tap **Install**.
 3. If Play Protect says it doesn't recognise the app, tap **More details**, then **Install
    anyway**. Haze isn't on the Play Store, so Google hasn't checked it.
-4. Open Haze and tap **Sign in with Spotify**. Log in (tap **Agree** if Spotify asks), and you're
+4. Open Haze and tap **Sign in with Spotify**. Paste your Spotify app's **Client ID** (from the
+   app's **Settings** on the [dashboard](https://developer.spotify.com/dashboard)) and tap **Sign
+   in with Spotify** again.
+5. Spotify opens twice the first time: once for your library and once so Haze can play music
+   (Spotify only streams to its own player login). Log in and tap **Agree** both times, and you're
    sent back to Haze. If the browser ends on a page that won't load instead, copy that page's
    address, go back to Haze, tap **Paste the address** and paste it.
-5. A short setup lets you pick a theme, how Now Playing looks, and the DJ's AI service (Groq is
+6. A short setup lets you pick a theme, how Now Playing looks, and the DJ's AI service (Groq is
    free, see [Add an API key](#add-an-api-key)). All of it can be changed later in **Settings**.
 
 Music keeps playing with the screen off, and the lock screen and notification have controls. The
@@ -124,7 +129,7 @@ See [Building](README.md#building) in the README. Always build with `cargo build
 
 ## 2. Create your Spotify app
 
-On Android, skip this step: the phone app signs in without one.
+One app is enough for all your computers and your phone.
 
 You only do this once. Haze logs in through a free developer app that belongs to you, so no one
 else's app or server sits between you and Spotify.
@@ -554,6 +559,7 @@ Media keys always work. On macOS, `Ctrl` in a shortcut also means `Cmd`.
 | A plugin from GitHub fails while downloading | The repository has to be public, and the name typed as `owner/name`. |
 | The visualizer doesn't move | It only moves while Haze is playing. Make sure **Visualizer** isn't **Off** in **Settings → Player**, and try raising **Sensitivity**. |
 | Android says the app can't be installed | An older Haze signed with a different key is on the phone (a test build, for example). Uninstall it, then install the new one. |
+| Android: "Spotify says too many requests came from your Spotify app" | Spotify limits how much each developer app can ask for. Wait for the time it gives, then tap **Try again**. Haze on your computer and your phone count toward the same limit. |
 | Android: sign-in never comes back to Haze | Tap **Paste the address** in Haze, copy the address of the page the browser ended on (it starts with `http://127.0.0.1:8898/login`) and paste it. |
 | Android: music stops when the screen turns off | Some phones close apps in the background to save battery. Open the phone's **Settings → Apps → Haze → Battery** and choose **Unrestricted** (or turn off battery optimisation for Haze). |
 | Android: the DJ can't reach Ollama | The phone and computer must be on the same Wi-Fi, Ollama must be started with `OLLAMA_HOST=0.0.0.0`, and **Address** must be the computer's address, not `localhost`. |

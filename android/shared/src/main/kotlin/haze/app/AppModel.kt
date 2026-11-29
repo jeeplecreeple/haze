@@ -25,11 +25,16 @@ import haze.player.PlayerController
 import haze.player.SavedPlayback
 import haze.settings.LyricsSource
 import haze.settings.Settings
+import haze.spotify.LIBRARY_SCOPES
 import haze.spotify.OAuthToken
+import haze.spotify.PLAYBACK_SCOPES
 import haze.spotify.SPOTIFY_CLIENT_ID
 import haze.spotify.SpotifyCore
+import haze.spotify.SpotifyError
 import haze.spotify.SpotifyLogin
 import haze.spotify.SpotifySource
+import haze.spotify.looksLikeClientId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -64,7 +69,8 @@ sealed interface Session {
     /** Checking for a saved login. */
     data object Starting : Session
     data object SignedOut : Session
-    data class SigningIn(val step: String) : Session
+    /** [hint] is set while Spotify's page is open in the browser. */
+    data class SigningIn(val step: String, val hint: String? = null) : Session
     data class Ready(val user: User) : Session
     data class Failed(val message: String) : Session
 }
@@ -132,8 +138,8 @@ class AppModel(
 
     val login = SpotifyLogin(http)
     private var oauth: OAuthToken? = storage.read("oauth.json")?.let { runCatching { HazeJson.decodeFromString<OAuthToken>(it) }.getOrNull() }
-    private var webToken: Pair<String, Long>? = null
     private val tokenLock = Mutex()
+    private var signInJob: Job? = null
 
     var source: MusicSource = if (demo) DemoSource() else SpotifySource(http, ::token, core)
         private set
@@ -252,63 +258,99 @@ class AppModel(
                 return@launch
             }
             val saved = withContext(Dispatchers.IO) { runCatching { core.hasSavedLogin() }.getOrDefault(false) }
-            if (!saved) {
+            // Both logins have to be there: your Spotify app's (your library) and the player's.
+            if (!saved || !hasLibraryLogin()) {
                 _session.value = Session.SignedOut
                 return@launch
             }
             _session.value = Session.SigningIn("Connecting to Spotify…")
-            connect(null)
+            if (connectPlayer(null) != null) {
+                _session.value = Session.SignedOut
+                return@launch
+            }
+            loadProfile()
         }
     }
 
-    /** Opens Spotify's sign-in page; [open] shows it (a browser tab on the phone). */
+    /** Whether there's a library login from the Spotify app in Settings. */
+    private fun hasLibraryLogin(): Boolean {
+        val id = _settings.value.spotifyClientId.trim()
+        return id.isNotEmpty() && oauth?.clientId == id
+    }
+
+    /**
+     * Signs in twice, as on the desktop: to your library through your own Spotify app, then the
+     * player's login with Spotify's own ID, the only kind Spotify streams to. The player's login is
+     * kept, so that step only comes up the first time. [open] shows Spotify's page in the browser.
+     */
     fun signIn(open: (String) -> Unit) {
         if (demo) return
-        scope.launch {
-            _session.value = Session.SigningIn("Waiting for Spotify…")
-            val token = runCatching { login.signIn(clientId, open) }.getOrElse { e ->
+        val core = core ?: return
+        val appId = _settings.value.spotifyClientId.trim()
+        if (!looksLikeClientId(appId)) return
+        signInJob?.cancel()
+        signInJob = scope.launch {
+            try {
+                val savedPlayer = withContext(Dispatchers.IO) { runCatching { core.hasSavedLogin() }.getOrDefault(false) }
+                var browsed = false
+                if (!hasLibraryLogin()) {
+                    _session.value = Session.SigningIn(
+                        if (savedPlayer) "Signing in to your library" else "Step 1 of 2: your library",
+                        "Sign in on Spotify's page and tap Agree. Haze comes back by itself.",
+                    )
+                    saveOAuth(login.signIn(appId, LIBRARY_SCOPES, open))
+                    browsed = true
+                }
+                _session.value = Session.SigningIn("Connecting to Spotify…")
+                val playerReady = savedPlayer && connectPlayer(null) == null
+                val problem = if (playerReady) null else {
+                    // Gives the browser time to hand the phone back to Haze before it opens again.
+                    if (browsed) delay(800)
+                    _session.value = Session.SigningIn(
+                        if (browsed) "Step 2 of 2: playing music" else "Signing in so Haze can play music",
+                        "Spotify asks once more so Haze can play music. Tap Agree.",
+                    )
+                    val player = login.signIn(SPOTIFY_CLIENT_ID, PLAYBACK_SCOPES, open)
+                    _session.value = Session.SigningIn("Connecting to Spotify…")
+                    connectPlayer(player.accessToken)
+                }
+                if (problem != null) _session.value = Session.Failed(problem) else loadProfile()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 _session.value = Session.Failed(e.message ?: "Sign-in failed")
-                return@launch
             }
-            saveOAuth(token)
-            _session.value = Session.SigningIn("Connecting to Spotify…")
-            connect(token.accessToken)
         }
     }
 
-    /** For when the browser couldn't come back by itself. */
-    fun signInWithPastedAddress(address: String) {
-        scope.launch {
-            val token = runCatching { login.finishWithPastedAddress(address) }.getOrElse { e ->
-                _session.value = Session.Failed(e.message ?: "That address didn't work")
-                return@launch
-            }
-            saveOAuth(token)
-            _session.value = Session.SigningIn("Connecting to Spotify…")
-            connect(token.accessToken)
-        }
-    }
-
-    /** Spotify's sign-in app: your own from Settings > Account, or Haze's. */
-    private val clientId: String get() = _settings.value.spotifyClientId.trim().ifEmpty { SPOTIFY_CLIENT_ID }
+    /** For when the browser couldn't come back by itself; false if [address] isn't Spotify's reply. */
+    fun pasteSignInAddress(address: String): Boolean = login.paste(address.trim())
 
     fun cancelSignIn() {
-        login.cancel()
+        signInJob?.cancel()
+        signInJob = null
         _session.value = Session.SignedOut
     }
 
-    private suspend fun connect(token: String?) {
-        val core = core ?: return
-        val result = withContext(Dispatchers.IO) { runCatching { core.connect(token) } }
-        result.onFailure { e ->
-            val msg = e.message.orEmpty()
-            _session.value = if (token == null) Session.SignedOut else Session.Failed(
-                if ("premium" in msg.lowercase()) "Spotify Premium is needed to play music." else "Couldn't connect to Spotify: ${msg.take(200)}",
-            )
-            return
-        }
+    /** Connects the player with a fresh login [token], or the saved one. What went wrong, or null. */
+    private suspend fun connectPlayer(token: String?): String? {
+        val core = core ?: return "Haze's player didn't start on this phone"
+        val e = withContext(Dispatchers.IO) { runCatching { core.connect(token) } }.exceptionOrNull() ?: return null
+        // The engine's message ends with librespot's reason, after its own "(Premium is needed): ".
+        val why = e.message.orEmpty().substringAfter("): ")
+        return if ("premium" in why.lowercase()) "Spotify Premium is needed to play music." else "Couldn't connect to Spotify: ${why.take(200)}"
+    }
+
+    /** Reads your profile (which also shows your Spotify app works) and opens Haze. */
+    private suspend fun loadProfile() {
         val me = runCatching { source.me() }.getOrElse { e ->
-            _session.value = Session.Failed("Signed in, but Spotify wouldn't share your profile: ${e.message?.take(200)}")
+            _session.value = Session.Failed(
+                when ((e as? SpotifyError)?.status) {
+                    403 -> "Spotify won't let your account use your Spotify app. On the Spotify dashboard, open the app, then User Management, and add the email you use for Spotify."
+                    429 -> e.message.orEmpty()
+                    else -> "Signed in, but Spotify wouldn't share your profile: ${friendly(e)}"
+                },
+            )
             return
         }
         signedIn(me)
@@ -329,7 +371,6 @@ class AppModel(
             storage.delete("oauth.json")
             storage.delete("playback.json")
             oauth = null
-            webToken = null
             _library.value = LibraryData()
             _home.value = HomeData()
             _session.value = Session.SignedOut
@@ -341,22 +382,11 @@ class AppModel(
         storage.write("oauth.json", HazeJson.encodeToString(OAuthToken.serializer(), token))
     }
 
-    /** A Web API token: the playback login's (lasts an hour), else the browser login's. */
+    /** A Web API token from your Spotify app's login, renewed when it's about to run out. */
     private suspend fun token(refresh: Boolean): String = tokenLock.withLock {
-        val now = System.currentTimeMillis()
-        val cached = webToken
-        if (!refresh && cached != null && cached.second - 60_000 > now) return cached.first
-        val core = core
-        if (core != null) {
-            val fresh = withContext(Dispatchers.IO) { runCatching { core.webToken() }.getOrNull() }
-            if (fresh != null) {
-                webToken = fresh.first to now + fresh.second * 1000
-                return fresh.first
-            }
-        }
-        var o = oauth ?: throw IllegalStateException("Not signed in")
+        var o = oauth ?: throw IllegalStateException("Sign in again")
         if (refresh || o.expiresSoon) {
-            o = login.refresh(o, clientId)
+            o = login.refresh(o)
             saveOAuth(o)
         }
         o.accessToken

@@ -53,9 +53,6 @@ object Native {
     /** Fills [out] with band levels (0 to 1) for the audio [delayMs] behind what was last read. */
     @JvmStatic external fun spectrum(out: FloatArray, delayMs: Int)
 
-    /** Blocks. A Web API token from the playback login: {"token", "expires_in"} or {"error"}. */
-    @JvmStatic external fun webToken(): String
-
     /** Blocks. A playlist's song links as a JSON array, or {"error"}. */
     @JvmStatic external fun playlistUris(id: String): String
 
